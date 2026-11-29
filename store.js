@@ -1,11 +1,12 @@
-/* Pocket Budget storage: the shared LayerGryph store (lib/lg-store.js) with this app's names.
- * NEVER change `db`: buyers' data lives under 'layergryph-pocket-budget'. The backup `app` name must stay too,
- * or older backup files won't restore. */
+/* LayerGryph Budget Planner storage (named Pocket Budget until 2026-11-29): the shared store (lib/lg-store.js).
+ * NEVER change `db`: data lives under 'layergryph-pocket-budget' (the working name, kept on purpose).
+ * Backups are written as 'LayerGryph Budget Planner'; files from the old name still restore (aliases). */
 (function (root) {
   'use strict';
   const S = root.LGStore.create({
     db: 'layergryph-pocket-budget',
-    app: 'LayerGryph Pocket Budget',
+    app: 'LayerGryph Budget Planner',
+    aliases: ['LayerGryph Pocket Budget'],
     blank: () => ({ version: 1, categories: [], bills: [], log: [], settings: { currency: 'USD' } }),
     validate: s => Array.isArray(s.categories) && Array.isArray(s.bills) && Array.isArray(s.log),
   });

@@ -5,6 +5,8 @@
  *   toSort(v)                  the things that need a look, worded kindly (no alarm wording)
  *   needsFreshStart(state, today, gapDays)   true after a gap in logging (offer "start fresh", never count missed days)
  *   wishes(list, nowMs)        the 24-hour "thinking about it" list: waiting / ready to decide / let go total
+ *   dueSoon(v, today, days)    unpaid bills due from today through today + days (not past due: those are in toSort)
+ *   billsSig(bills)            a fingerprint of the bill list, to notice when calendar reminders are out of date
  */
 (function (root) {
   'use strict';
@@ -63,7 +65,14 @@
     };
   }
 
-  const api = { today, afford, toSort, needsFreshStart, wishes };
+  function dueSoon(v, t, days) {
+    const a = serial(t), n = days == null ? 3 : days;
+    return v.bills.filter(b => !String(b.status).startsWith('✓') && !String(b.status).startsWith('⚠') && b.due && serial(b.due) >= a && serial(b.due) - a <= n)
+      .sort((x, y) => x.due.localeCompare(y.due));
+  }
+  const billsSig = bills => JSON.stringify((bills || []).map(b => [b.id, b.name, +b.amount || 0, b.firstDue, b.freq]).sort());
+
+  const api = { today, afford, toSort, needsFreshStart, wishes, dueSoon, billsSig };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PBCalm = api;
 })(typeof window !== 'undefined' ? window : globalThis);

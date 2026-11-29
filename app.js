@@ -1,4 +1,4 @@
-/* Pocket Budget app (v1 SaaS build). All budget maths comes from engine.js, the spreadsheet's own logic. */
+/* LayerGryph Budget Planner (named Pocket Budget until 2026-11-29). All budget maths comes from engine.js, the spreadsheet's own logic. */
 (function () {
   'use strict';
   const E = window.PBEngine, S = window.PBStore, LG = window.LG;
@@ -70,7 +70,7 @@
     });
   }
   const logo = `<img class="logo" src="logo-160.png" alt="" width="28" height="28">`;   // the LayerGryph gryphon
-  const topbar = () => `<div class="bar"><div class="brand">${logo}<span class="bt"><span>POCKET <b>BUDGET</b></span><small>by LayerGryph</small></span></div>
+  const topbar = () => `<div class="bar"><div class="brand">${logo}<span class="bt"><span>BUDGET <b>PLANNER</b></span><small>by LayerGryph</small></span></div>
     <div style="display:flex;gap:8px"><button class="iconbtn" data-act="theme" aria-label="Light or dark">${document.documentElement.dataset.theme === 'dark'
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</button>
@@ -107,7 +107,7 @@
         ${runway(v)}
         <div class="trio"><div><div class="k">Income</div><div class="v num">${money(v.income)}</div></div><div><div class="k">Spent</div><div class="v num">${money(v.spent)}</div></div><div><div class="k">Bills still due</div><div class="v num">${money(v.unpaidDue)}</div></div></div>
       </div>
-      ${isNow ? affordButton() + wishCard() : ''}
+      ${isNow ? affordButton() + dueSoonCard(v) + remindersCard() + wishCard() : ''}
       <h2>Bills this month <button data-act="go" data-tab="plan" data-seg="bills">${v.billsSummary.due ? `${money(v.billsSummary.paid)} of ${money(v.billsSummary.due)} paid` : 'Add bills'}</button></h2>
       ${billCards ? `<div class="strip">${billCards}</div>` : `<div class="card"><div class="empty">No bills due in ${monthLabel(month)}.</div></div>`}
       <h2>Budgets <button data-act="go" data-tab="plan" data-seg="budgets">See all</button></h2>
@@ -147,7 +147,7 @@
   function freshCard() {
     if (!K.needsFreshStart(state, todayISO(), 4)) return '';
     return `<div class="card fresh"><div class="row"><span class="ico" style="background:var(--good-bg)">👋</span><div class="main"><div class="t">Welcome back</div><div class="s">Want to pick up from today? Your history stays.</div></div></div>
-      <div class="freshbtns"><button class="pay" data-act="fresh">Start fresh</button><button class="linkbtn" data-act="freshno">Not now</button></div></div>`;
+      <div class="freshbtns"><button class="pay" data-act="catchup">Catch up</button><button class="pay" data-act="fresh">Start fresh</button><button class="linkbtn" data-act="freshno">Not now</button></div></div>`;
   }
   const affordButton = () => `<button class="btn afford" data-act="afford">🤔 Can I afford this?</button>`;
   function wishCard() {
@@ -212,6 +212,7 @@
     openSheet(`<h3>Things to sort</h3>
       <p class="note">Nothing here is a problem. Tidy what you can, when you're ready.</p>
       <div class="card">${rows || '<div class="empty">All sorted. ✓</div>'}</div>
+      <button class="btn" data-scatch="1">Catch up on missed days</button>
       <button class="btn" data-sfresh="1">Start fresh from today</button>`, sh => {
       sh.addEventListener('click', ev => {
         const p = ev.target.closest('[data-sp]');
@@ -220,6 +221,7 @@
         const c = ev.target.closest('[data-sc]'); if (c) return catSheet(state.categories.find(x => x.name === c.dataset.sc));
         if (ev.target.closest('[data-sf]')) { closeSheet(); tab = 'activity'; return render(); }
         if (ev.target.closest('[data-sfresh]')) return freshSheet();
+        if (ev.target.closest('[data-scatch]')) return catchUpSheet();
       });
     });
   }
@@ -248,6 +250,60 @@
     });
   }
 
+  // Coming up: bills due in the next 3 days, with Mark paid (in the app, since a web app can't push reliably on iPhone)
+  function dueSoonCard(v) {
+    const t = todayISO(), list = K.dueSoon(v, t, 3);
+    if (!list.length) return '';
+    const day = d => d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+    return `<h2>Coming up</h2><div class="card">${list.map(x => `<div class="row"><span class="ico" style="background:var(--soft)">🗓️</span><div class="main"><div class="t">${esc(x.name)} · ${money(x.amountDue)}</div><div class="s">${day(x.due)}</div></div><button class="pay" data-act="pay" data-id="${x.id}">Mark paid</button></div>`).join('')}</div>`;
+  }
+  // after calendar reminders were added, a bill change means the calendar is out of date: offer a fresh file
+  function remindersCard() {
+    const st = state.settings, sig = K.billsSig(state.bills);
+    if (!st.icsSig || st.icsSig === sig || st.icsSnooze === sig) return '';
+    return `<div class="card fresh"><div class="row"><span class="ico" style="background:var(--soft)">📅</span><div class="main"><div class="t">Your bills changed</div><div class="s">Update your calendar reminders so they match.</div></div></div>
+      <div class="freshbtns"><button class="pay" data-act="icsnew">Update calendar</button><button class="linkbtn" data-act="icsno">Not now</button></div></div>`;
+  }
+  // Catch up: log several missed purchases quickly (day chips, amount, category), then save them together
+  function catchUpSheet() {
+    const t = todayISO(), days = [0, 1, 2, 3, 4, 5, 6].map(k => addDays(t, -k));
+    const label = d => d === t ? 'Today' : d === addDays(t, -1) ? 'Yesterday' : new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const cats = state.categories.filter(c => c.type !== 'Income');
+    let day = addDays(t, -1), cat = '', items = [];
+    const draw = sh => {
+      sh.querySelector('#cu-d').innerHTML = days.map(d => `<button class="chip ${d === day ? 'on' : ''}" data-cd="${d}">${esc(label(d))}</button>`).join('');
+      sh.querySelector('#cu-c').innerHTML = cats.map(c => `<button class="cat ${c.name === cat ? 'on' : ''}" data-cc="${esc(c.name)}">${icon(c, 34)}<span>${esc(c.name)}</span></button>`).join('');
+      sh.querySelector('#cu-l').innerHTML = items.length ? items.map((x, i) => `<div class="row"><div class="main"><div class="t">${esc(x.category)} · ${money(x.amount, true)}</div><div class="s">${esc(label(x.date))}${x.what ? ' · ' + esc(x.what) : ''}</div></div><button class="linkbtn" data-cx="${i}">Remove</button></div>`).join('') : '<div class="empty">Add what you remember. Rough amounts are fine.</div>';
+      sh.querySelector('#cu-save').textContent = items.length ? `Save ${items.length} ${items.length === 1 ? 'entry' : 'entries'}` : 'Save';
+    };
+    openSheet(`<h3>Catch up</h3>
+      <p class="note">Add purchases from the last few days, one after another. Rough is fine.</p>
+      <div class="field"><label>Day</label><div class="scroller" id="cu-d"></div></div>
+      <div class="twocol"><div class="field"><label for="cu-a">Amount</label><input id="cu-a" type="text" inputmode="decimal" placeholder="$0"></div>
+      <div class="field"><label for="cu-w">What (optional)</label><input id="cu-w" type="text" placeholder="e.g. groceries"></div></div>
+      <div class="field"><label>Category</label><div class="cats" id="cu-c"></div></div>
+      <button class="btn" id="cu-add">＋ Add to the list</button>
+      <h2>To save</h2><div class="card" id="cu-l"></div>
+      <div class="sticky"><button class="btn primary" id="cu-save">Save</button></div>`, sh => {
+      draw(sh);
+      sh.addEventListener('click', ev => {
+        const d = ev.target.closest('[data-cd]'); if (d) { day = d.dataset.cd; return draw(sh); }
+        const c = ev.target.closest('[data-cc]'); if (c) { cat = c.dataset.cc; return draw(sh); }
+        const x = ev.target.closest('[data-cx]'); if (x) { items.splice(+x.dataset.cx, 1); return draw(sh); }
+      });
+      sh.querySelector('#cu-add').onclick = () => {
+        const a = parseFloat((sh.querySelector('#cu-a').value || '').replace(/[$,\s]/g, ''));
+        if (!isFinite(a) || a <= 0) return sh.querySelector('#cu-a').focus();
+        if (!cat) return toast('Pick a category');
+        items.push({ id: uid(), date: day, what: sh.querySelector('#cu-w').value.trim(), category: cat, amount: Math.round(a * 100) / 100 });
+        sh.querySelector('#cu-a').value = ''; sh.querySelector('#cu-w').value = ''; draw(sh); sh.querySelector('#cu-a').focus();
+      };
+      sh.querySelector('#cu-save').onclick = () => {
+        if (!items.length) return closeSheet();
+        const n = items.length; closeSheet(); commit({ ...state, log: state.log.concat(items), settings: { ...state.settings, freshAt: t } }, `${n} ${n === 1 ? 'entry' : 'entries'} added. All caught up ✨`);
+      };
+    });
+  }
   function goalsCard() {
     const G = window.PBGoals, t = todayISO();
     const rows = state.goals.map(g => { const st = G.status(g, t), pct = g.target > 0 ? Math.min(100, st.balance / g.target * 100) : 0, done = g.target > 0 && st.balance >= g.target;
@@ -654,10 +710,11 @@
       <h2>Install</h2>
       <p class="note">${standalone ? '✓ Installed on your Home Screen.' : ios ? 'In Safari, tap <b>Share</b> then <b>Add to Home Screen</b>. Please do: iPhone keeps an app\'s data safe only when it\'s on the Home Screen.' : 'Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.'}</p>
       <h2>Start over</h2>
+      <button class="btn" data-s="catchup">Catch up on missed days</button>
       <button class="btn" data-s="freshstart">Start fresh from today</button>
       <button class="btn" data-s="demo">${SAMPLE_FULL ? 'Load the sample household' : 'Use suggested budgets'}</button>
       <button class="btn danger" data-s="fresh">Clear everything</button>
-      <div class="signoff"><img src="logo-160.png" alt="LayerGryph" width="48" height="48"><div><b>Pocket Budget</b> by LAYER<span style="color:var(--gold)">GRYPH</span><br><span>Smarter sheets. Better systems.</span></div></div>
+      <div class="signoff"><img src="logo-160.png" alt="LayerGryph" width="48" height="48"><div><b>Budget Planner</b> by LAYER<span style="color:var(--gold)">GRYPH</span><br><span>Smarter sheets. Better systems.</span></div></div>
       <p class="note" style="text-align:center">Works offline · one-time purchase · no account<br>A budgeting tool, not financial advice.</p>
       <div class="sticky"><button class="btn primary" data-s="done">Done</button></div>`, sh => {
       sh.onclick = async ev => {
@@ -671,7 +728,8 @@
         const s = b.dataset.s;
         if (s === 'backup') return doBackup();
         if (s === 'freshstart') return freshSheet();
-        if (s === 'csv') return S.download(S.logCsv(state), `pocket-budget-activity-${todayISO()}.csv`);
+        if (s === 'catchup') return catchUpSheet();
+        if (s === 'csv') return S.download(S.logCsv(state), `budget-planner-activity-${todayISO()}.csv`);
         if (s === 'restore') { const f = sh.querySelector('#restoreFile'); f.onchange = async () => { try { const st = upgrade(S.parseBackup(await f.files[0].text())); closeSheet(); await commit(st, 'Restored from backup'); } catch (e) { toast(e.message); } }; return f.click(); }
         if (s === 'demo') { if (state.log.length && !confirm('Replace your data with the sample household? You can undo right after.')) return; closeSheet(); return commit(demoState(), 'Sample household loaded'); }
         if (s === 'fresh') { if (!confirm('Clear everything? Back up first if you want to keep it. You can undo right after.')) return; closeSheet(); return commit(starterState(), 'Cleared'); }
@@ -698,13 +756,13 @@
   // ---------- onboarding ----------
   function onboarding() {
     const slides = [
-      ['💸', 'Know what\'s left to spend', 'Log a purchase in two taps. Pocket Budget keeps your bills back and tells you what you can really spend, today and this month.'],
+      ['💸', 'Know what\'s left to spend', 'Log a purchase in two taps. Budget Planner keeps your bills back and tells you what you can really spend, today and this month.'],
       ['🔒', 'Private by design', 'No account. No bank login. No subscription. Your budget stays on this phone and works offline. Back it up to a file anytime.'],
       ['🚀', 'Ready when you are', SAMPLE_FULL ? 'Start with your own numbers, or explore with a sample household first.' : 'Start from scratch, or with suggested monthly budgets you can change.']];
     let i = 0;
-    const el = document.createElement('div'); el.className = 'onb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to Pocket Budget');
+    const el = document.createElement('div'); el.className = 'onb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to LayerGryph Budget Planner');
     const draw = () => { const [art, h, p] = slides[i];
-      el.innerHTML = `<div class="onbmark"><img src="logo-400.png" alt="LayerGryph" width="88" height="88"><div class="wm">LAYER<b>GRYPH</b></div><div class="tag">POCKET BUDGET</div></div>
+      el.innerHTML = `<div class="onbmark"><img src="logo-400.png" alt="LayerGryph" width="88" height="88"><div class="wm">LAYER<b>GRYPH</b></div><div class="tag">BUDGET PLANNER</div></div>
         <div class="art"><div><div style="font-size:72px" class="pop">${art}</div><h1>${h}</h1><p>${p}</p></div></div>
         <div class="dots">${slides.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
         ${i < 2 ? '<button class="btn primary" data-o="next">Continue</button>' : '<button class="btn primary" data-o="fresh">Start my budget</button><button class="btn" data-o="demo">' + (SAMPLE_FULL ? 'Explore the sample first' : 'Start with suggested budgets') + '</button>'}`; };
@@ -761,12 +819,12 @@
     return upgrade({ ...s, settings: { ...(state ? state.settings : {}), onboarded: true } });
   }
   async function doBackup() {
-    S.download(S.backupBlob(state), `pocket-budget-backup-${todayISO()}.json`);
+    S.download(S.backupBlob(state), `budget-planner-backup-${todayISO()}.json`);
     meta.lastBackup = new Date().toISOString(); await S.setMeta({ lastBackup: meta.lastBackup }); render(); toast('Backup saved to your downloads');
   }
   function billsIcs() {
     const pad2 = n => String(n).padStart(2, '0'), d = s => s.replace(/-/g, ''), stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LayerGryph//Pocket Budget//EN', 'CALSCALE:GREGORIAN'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LayerGryph//Budget Planner//EN', 'CALSCALE:GREGORIAN'];
     for (const b of state.bills) {
       const p = E.parse(b.firstDue); if (!p) continue;
       const next = addDays(b.firstDue, 1), every = E.FREQ_MONTHS[b.freq] || 1;
@@ -794,6 +852,7 @@
     if (act === 'sort') return sortSheet();
     if (act === 'afford') return affordSheet();
     if (act === 'fresh') return freshSheet();
+    if (act === 'catchup') return catchUpSheet();
     if (act === 'freshno') { return commit({ ...state, settings: { ...state.settings, freshSnooze: todayISO() } }); }
     if (act === 'fullhome') { forceSimple = false; return commit({ ...state, settings: { ...state.settings, simple: false } }, 'Showing everything. Switch back in Settings.'); }
     if (act === 'wishgo') { const w = state.wishes.find(x => x.id === el.dataset.id); return commit({ ...state, wishes: state.wishes.map(x => x.id === w.id ? { ...x, done: 'letgo', doneAt: Date.now() } : x) }, `Let go. ${money(w.amount, true)} stays with you.`); }
@@ -813,7 +872,8 @@
     if (act === 'goal') return goalSheet(state.goals.find(x => x.id === el.dataset.id));
     if (act === 'fund') { ev.stopPropagation(); return fundSheet(state.goals.find(x => x.id === el.dataset.id)); }
     if (act === 'backup') return doBackup();
-    if (act === 'ics') return S.download(billsIcs(), 'pocket-budget-bills.ics');
+    if (act === 'ics' || act === 'icsnew') { S.download(billsIcs(), 'budget-planner-bills.ics'); return commit({ ...state, settings: { ...state.settings, icsSig: K.billsSig(state.bills), icsSnooze: '' } }, act === 'icsnew' ? 'Calendar file saved. Open it to update your reminders.' : null); }
+    if (act === 'icsno') return commit({ ...state, settings: { ...state.settings, icsSnooze: K.billsSig(state.bills) } });
     if (act === 'day') { calDay = el.dataset.d; render(); return daySheet(el.dataset.d); }
   }, true);
   document.addEventListener('input', ev => { if (ev.target.dataset.act === 'search') { query = ev.target.value; const pos = ev.target.selectionStart; render(); const s = $('.search'); s.focus(); s.setSelectionRange(pos, pos); } });
@@ -822,7 +882,7 @@
   // ---------- build check ----------
   // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
   // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
-  const APP_BUILD = '18';   // stamped by _shell/tools/build.js
+  const APP_BUILD = '19';   // stamped by _shell/tools/build.js
   if (!LG.buildCheck(APP_BUILD)) return;
 
   // ---------- start ----------
@@ -841,6 +901,7 @@
     if (qp.get('sheet') === 'afford') setTimeout(() => { affordSheet(); const i = document.querySelector('#af-a'); if (qp.get('amt') && i) { i.value = qp.get('amt'); i.dispatchEvent(new Event('input')); } }, 50);
     if (qp.get('sheet') === 'sort') setTimeout(() => sortSheet(), 50);
     if (qp.get('sheet') === 'fresh') setTimeout(() => freshSheet(), 50);
+    if (qp.get('sheet') === 'catchup') setTimeout(() => catchUpSheet(), 50);
     render();
     if (!state.settings.onboarded) onboarding();
     S.persist();

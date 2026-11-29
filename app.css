@@ -115,7 +115,7 @@
 .linkbtn{color:var(--accent);font-weight:700;font-size:14px;padding:8px 6px}
 .linkbtn.more{display:block;margin:18px auto 0}
 .wish .pay{margin-left:4px}
-.fresh{margin-top:12px} .freshbtns{display:flex;gap:10px;align-items:center;padding:0 14px 12px 64px}
+.fresh{margin-top:12px} .freshbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:0 14px 12px 64px}
 .affordres{padding:14px 16px;margin-top:6px} .affordres p{margin:6px 0 0;color:var(--sub);font-size:15px} .affordres b{color:var(--ink)}
 .afv{font-weight:800;font-size:18px} .afv.fits{color:var(--good)} .afv.stretch{color:var(--warn)} .afv.short{color:var(--ink)}
 .twobtn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
