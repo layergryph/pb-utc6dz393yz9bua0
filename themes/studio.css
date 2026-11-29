@@ -1,17 +1,17 @@
 /* Theme "Studio": the LayerGryph shop-banner palette (cream, navy, terracotta; gold in dark). The shell default.
  * A theme file = colour tokens for light + dark, plus any component restyling it wants (loaded last, so it wins). */
 :root{
-  --bg1:#FBFAF7; --bg2:#F3F0EA; --dot:#E7E2D8; --card:#FFFFFF; --line:#ECE7DE; --ink:#141B2D; --sub:#5A6275; --mute:#8A90A0;
-  --accent:#B5654A; --accent-ink:#FFFFFF; --sav:#5B7FDB; --heat:#B5654A; --gold:#B8862F; --soft:#F6EFE8;
-  --good:#2E7D5B; --good-bg:#E6F2EC; --warn:#B7791F; --warn-bg:#FBF1DE; --bad:#C2412D; --bad-bg:#FBE7E3;
-  --glow1:#F2C9A8; --glow2:#CFE3D6; --glow3:#D9E2F2;
+  --bg1:#FBFAF7; --bg2:#F3F0EA; --dot:#E7E2D8; --card:#FFFFFF; --line:#ECE7DE; --ink:#141B2D; --sub:#5A6275; --mute:#636979;
+  --accent:#A65A40; --accent-ink:#FFFFFF; --sav:#5B7FDB; --heat:#B5654A; --gold:#8F6618; --soft:#F6EFE8;
+  --good:#2E7D5B; --good-bg:#E6F2EC; --warn:#8F5A0C; --warn-bg:#FBF1DE; --bad:#B23A26; --bad-bg:#FBE7E3;
+  --heat-ink:#141B2D; --glow1:#F2C9A8; --glow2:#CFE3D6; --glow3:#D9E2F2;
   --shadow:0 1px 2px rgba(20,27,45,.05),0 8px 24px rgba(20,27,45,.07); --shadow-lg:0 18px 50px rgba(20,27,45,.18);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px); color-scheme:light;
 }
 :root[data-theme="dark"]{
   --bg1:#0A0F1C; --bg2:#121B2F; --dot:#18223A; --card:#151D2E; --line:#243049; --ink:#F5F1E8; --sub:#AEB6C8; --mute:#7C869C;
-  --accent:#E8C48A; --accent-ink:#141B2D; --sav:#7FA2F0; --heat:#D9805F; --gold:#E8C48A; --soft:#1C2740;
+  --accent:#E8C48A; --accent-ink:#141B2D; --heat-ink:#0A0F1C; --sav:#7FA2F0; --heat:#D9805F; --gold:#E8C48A; --soft:#1C2740;
   --good:#5BC79A; --good-bg:#15302A; --warn:#E8B860; --warn-bg:#33291A; --bad:#F07A66; --bad-bg:#3A1E1E;
   --glow1:#C9974F; --glow2:#2E6F73; --glow3:#3A3F8F; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark;
 }

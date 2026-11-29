@@ -200,7 +200,7 @@
     const sel = months.find(x => x.m === chartMonth) || months[months.length - 1];
     const h = n => Math.max(0, n) / mx * 100;
     const grid = Array.from({ length: Math.round(mx / step) + 1 }, (_, k) => `<div class="gl" style="bottom:${(k * step / mx * 100).toFixed(1)}%"><span>${compact(k * step)}</span></div>`).join('');
-    const bars = months.map(x => `<button class="col ${x === sel ? 'sel' : ''}" data-act="chartm" data-m="${x.m}" aria-label="${monthLabel(x.m)}: income ${money(x.inc)}, spent ${money(x.out)}, saved ${money(x.saved)}">
+    const bars = months.map(x => `<button class="col ${x === sel ? 'sel' : ''}" data-act="chartm" data-m="${x.m}" aria-label="${MON[E.parse(x.m).m - 1].slice(0, 3)} ${E.parse(x.m).y}: income ${money(x.inc)}, spent ${money(x.out)}, saved ${money(x.saved)}">
       <div class="pair"><i style="height:${h(x.inc).toFixed(1)}%;background:var(--good)"></i><i style="height:${h(x.out).toFixed(1)}%;background:var(--accent)"></i><i style="height:${h(x.saved).toFixed(1)}%;background:var(--sav)"></i></div>
       <div class="lab">${MON[E.parse(x.m).m - 1].slice(0, 3)}</div></button>`).join('');
     const withData = months.filter(x => x.inc || x.out), avgSaved = withData.length ? withData.reduce((t, x) => t + x.saved, 0) / withData.length : 0;
@@ -212,7 +212,7 @@
     let cal = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="h">${d}</div>`).join('') + '<div class="c blank"></div>'.repeat(first);
     for (let d = 1; d <= days; d++) { const iso = E.iso(p.y, p.m, d), amt = daily[iso] || 0, a = amt ? 0.2 + 0.6 * Math.sqrt(amt / dmax) : 0;   // soft scale: one big rent day doesn't wash out the rest
       const short = amt >= 1000 ? '$' + (amt / 1000).toFixed(amt >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : amt ? '$' + Math.round(amt) : '';
-      cal += `<button class="c ${iso === tdy ? 'today' : ''} ${iso === calDay ? 'sel' : ''}" data-act="day" data-d="${iso}" aria-label="${shortDate(iso)}: ${money(amt, true)} spent" style="${amt ? `background:color-mix(in srgb,var(--heat) ${Math.round(a * 100)}%,var(--soft));color:${a > .5 ? '#fff' : 'var(--ink)'}` : ''}"><span>${d}</span>${short ? `<em>${short}</em>` : ''}</button>`; }
+      cal += `<button class="c ${iso === tdy ? 'today' : ''} ${iso === calDay ? 'sel' : ''}" data-act="day" data-d="${iso}" aria-label="${d}${short ? ' ' + short : ''}: ${shortDate(iso)}, ${money(amt, true)} spent" style="${amt ? `background:color-mix(in srgb,var(--heat) ${Math.round(a * 100)}%,var(--soft));color:${a > .5 ? 'var(--heat-ink,#fff)' : 'var(--ink)'}` : ''}"><span>${d}</span>${short ? `<em>${short}</em>` : ''}</button>`; }
     const spendDays = Object.keys(daily).length, big = Object.entries(daily).sort((a, b) => b[1] - a[1])[0];
     const elapsed = v.month === E.monthStart(tdy) ? E.parse(tdy).d : (v.month < E.monthStart(tdy) ? days : 0);
     return `${topbar()}<div style="display:flex;justify-content:space-between;align-items:center"><h1>Insights</h1>${monthPicker()}</div>
@@ -312,7 +312,7 @@
       <p class="note hide" id="savehint">Pick the goal it's for. ${savCat ? `It also counts as saved this month (${esc(savCat.name)} budget).` : 'Tip: add a Savings category in Plan so it counts toward this month too.'}</p>
       <div class="field" id="whatwrap"><label>Note</label><input id="what" type="text" value="${esc(kind === 'bill' ? '' : e.what)}" autocomplete="off"></div>
       <div class="field"><label>Date</label><div class="chips"><button class="chip" data-date="${t}">Today</button><button class="chip" data-date="${y}">Yesterday</button>
-        <input id="f-date" type="date" style="flex:1;min-width:140px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px"></div></div>
+        <input id="f-date" type="date" aria-label="Date" style="flex:1;min-width:140px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px"></div></div>
       ${isNew ? '' : '<button class="btn danger" id="del">Delete</button>'}
       <div class="sticky"><button class="btn primary" id="save">${isNew ? 'Add' : 'Save'}</button></div>`, sh => {
       draw(sh);
@@ -579,7 +579,7 @@
       ['🔒', 'Private by design', 'No account. No bank login. No subscription. Your budget stays on this phone and works offline. Back it up to a file anytime.'],
       ['🚀', 'Ready when you are', SAMPLE_FULL ? 'Start with your own numbers, or explore with a sample household first.' : 'Start from scratch, or with suggested monthly budgets you can change.']];
     let i = 0;
-    const el = document.createElement('div'); el.className = 'onb';
+    const el = document.createElement('div'); el.className = 'onb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to Pocket Budget');
     const draw = () => { const [art, h, p] = slides[i];
       el.innerHTML = `<div class="onbmark"><img src="logo-400.png" alt="LayerGryph" width="88" height="88"><div class="wm">LAYER<b>GRYPH</b></div><div class="tag">POCKET BUDGET</div></div>
         <div class="art"><div><div style="font-size:72px" class="pop">${art}</div><h1>${h}</h1><p>${p}</p></div></div>
@@ -688,7 +688,7 @@
   // ---------- build check ----------
   // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
   // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
-  const APP_BUILD = '16';   // stamped by _shell/tools/build.js
+  const APP_BUILD = '17';   // stamped by _shell/tools/build.js
   if (!LG.buildCheck(APP_BUILD)) return;
 
   // ---------- start ----------

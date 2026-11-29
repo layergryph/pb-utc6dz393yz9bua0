@@ -3,9 +3,9 @@
  * finance apps pair one saturated brand hue with a neutral base; a two-ink print look is unclaimed, and it's
  * something only a web app (not a sheet) can do. See Web Apps\_research\Design novelty check 2026-11-29.md. */
 :root{
-  --bg1:#F5F0E6; --bg2:#EEE7DA; --dot:#E2D9C8; --card:#FBF8F2; --line:#E0D6C4; --ink:#1B2A78; --sub:#4E5585; --mute:#8D8FA8;
-  --accent:#2E4BD1; --accent-ink:#FBF8F2; --sav:#2E4BD1; --heat:#F0458A; --gold:#F0458A; --soft:#ECE6F2;
-  --good:#1E7A5A; --good-bg:#DCEFE6; --warn:#B7700B; --warn-bg:#F7EBD2; --bad:#D8306A; --bad-bg:#FBE1EA;
+  --bg1:#F5F0E6; --bg2:#EEE7DA; --dot:#E2D9C8; --card:#FBF8F2; --line:#E0D6C4; --ink:#1B2A78; --sub:#4E5585; --mute:#5E6181;
+  --accent:#2E4BD1; --accent-ink:#FBF8F2; --sav:#2E4BD1; --heat:#F0458A; --gold:#C21F63; --soft:#ECE6F2;
+  --good:#1E7A5A; --good-bg:#DCEFE6; --warn:#8A5300; --warn-bg:#F7EBD2; --bad:#C11F5A; --bad-bg:#FBE1EA; --heat-ink:#1B1236;
   --glow1:transparent; --glow2:transparent; --glow3:transparent;
   --shadow:none; --shadow-lg:0 16px 40px rgba(27,42,120,.25);
   --pink:#FF5C9A; --blue:#2E4BD1;
@@ -13,10 +13,10 @@
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --bg1:#12142A; --bg2:#181B36; --dot:#20244A; --card:#1A1D3A; --line:#2C3160; --ink:#F3EEF8; --sub:#B6B8DA; --mute:#7E82AE;
+  --bg1:#12142A; --bg2:#181B36; --dot:#20244A; --card:#1A1D3A; --line:#2C3160; --ink:#F3EEF8; --sub:#B6B8DA; --mute:#A0A4CC;
   --accent:#FF6FA6; --accent-ink:#12142A; --sav:#7D93FF; --heat:#FF6FA6; --gold:#FF6FA6; --soft:#22264A;
   --good:#5ED3A2; --good-bg:rgba(94,211,162,.14); --warn:#F5C060; --warn-bg:rgba(245,192,96,.14); --bad:#FF7D9E; --bad-bg:rgba(255,125,158,.15);
-  --shadow:none; --pink:#FF6FA6; --blue:#4A63E8;
+  --shadow:none; --pink:#FF6FA6; --blue:#3349C4; --heat-ink:#12142A;
   color-scheme:dark;
 }
 .bgfx{display:none}
@@ -36,11 +36,11 @@ h2{color:var(--ink);letter-spacing:.16em}
 .hero::before{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;pointer-events:none;
   background:radial-gradient(var(--pink) 2.2px,transparent 2.4px) 0 0/9px 9px;opacity:.45;mix-blend-mode:screen;
   -webkit-mask-image:radial-gradient(circle,#000 30%,transparent 70%);mask-image:radial-gradient(circle,#000 30%,transparent 70%)}
-.hero .k,.hero .line,.hero .trio .k{color:rgba(251,248,242,.8)} .hero .line b,.hero .trio .v{color:#FBF8F2}
+.hero .k,.hero .line,.hero .trio .k{color:rgba(251,248,242,.88)} .hero .line b,.hero .trio .v{color:#FBF8F2}
 .hero .big{color:#FBF8F2;font-weight:900;font-size:52px;letter-spacing:-.05em;text-shadow:3px 3px 0 var(--pink)} .hero .big.neg{color:#FFD0E1}
 .hero .trio{border-top:1.5px dashed rgba(251,248,242,.35)}
 .hero .status{background:var(--pink)!important;color:#1B1236!important}
-.hero .rwkey{color:rgba(251,248,242,.75)}
+.hero .rwkey{color:rgba(251,248,242,.88)}
 /* actions in pink ink, nav in blue */
 .btn.primary,.pay,.fab,.chip.on{background:var(--pink);color:#1B1236;border-color:var(--pink)}
 :root[data-theme="dark"] .btn.primary,:root[data-theme="dark"] .pay,:root[data-theme="dark"] .fab,:root[data-theme="dark"] .chip.on{background:var(--pink);color:#12142A}
@@ -63,7 +63,7 @@ h1,.onb h1{text-transform:uppercase;font-size:27px;letter-spacing:-.02em}
 .hero{border:var(--edge);box-shadow:4px 4px 0 var(--pink),8px 8px 0 var(--ln);margin-right:8px}
 :root[data-theme="dark"] .hero{box-shadow:4px 4px 0 var(--pink),8px 8px 0 #000}
 .hero .k{display:table;background:var(--pink);color:#1B1236;border-radius:999px;padding:5px 11px;font-weight:800;letter-spacing:.1em}
-.hero .trio .k{display:block;background:none;color:rgba(251,248,242,.8);padding:0}
+.hero .trio .k{display:block;background:none;color:rgba(251,248,242,.88);padding:0}
 .hero .big{margin-top:10px}
 .status{transform:rotate(-1.5deg);border:2px solid #1B1236;box-shadow:2px 2px 0 #1B1236}
 .runway i{border:1.5px solid rgba(251,248,242,.9)} .runway i.gone{background:transparent}
