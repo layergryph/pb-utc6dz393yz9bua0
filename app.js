@@ -681,6 +681,19 @@
   document.addEventListener('input', ev => { if (ev.target.dataset.act === 'search') { query = ev.target.value; const pos = ev.target.selectionStart; render(); const s = $('.search'); s.focus(); s.setSelectionRange(pos, pos); } });
   $('#fab').onclick = ev => { ev.stopPropagation(); entrySheet(null); };
 
+  // ---------- build check ----------
+  // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
+  // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
+  const APP_BUILD = '11';
+  (function () {
+    const m = document.querySelector('meta[name="pb-build"]'), page = m && m.content;
+    let tried = null; try { tried = sessionStorage.getItem('pb-build-reload'); } catch (e) {}
+    if (page !== APP_BUILD && tried !== APP_BUILD && navigator.onLine) {
+      try { sessionStorage.setItem('pb-build-reload', APP_BUILD); } catch (e) {}
+      const u = new URL(location.href); u.searchParams.set('v', APP_BUILD + '-' + Date.now()); location.replace(u.toString());
+    }
+  })();
+
   // ---------- start ----------
   (async () => {
     state = await S.load(); meta = await S.meta();
