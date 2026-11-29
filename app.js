@@ -115,9 +115,12 @@
   function catRow(c) {
     const cat = catOf(c.name), pct = c.budget > 0 ? Math.min(100, c.spent / c.budget * 100) : (c.spent > 0 ? 100 : 0);
     const col = c.level === 'over' ? 'var(--bad)' : c.level === 'amber' ? 'var(--warn)' : cat.color;
-    return `<div class="row">${icon(cat)}<div class="main"><div style="display:flex;justify-content:space-between;gap:8px"><span class="t">${esc(c.name)}</span>
+    const real = state.categories.find(x => x.name === c.name);
+    const act = c.name === 'Bills' ? 'data-act="go" data-tab="plan" data-seg="bills"' : real && /saving/i.test(real.name) ? `data-act="savings" data-id="${real.id}"` : real ? `data-act="cat" data-id="${real.id}"` : '';
+    const pencil = `<svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
+    return `<div class="row ${act ? 'tap' : ''}" ${act} aria-label="Edit ${esc(c.name)}">${icon(cat)}<div class="main"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="t">${esc(c.name)}</span>
       <span class="lft ${c.level}">${c.left < 0 ? money(-c.left) + ' over' : money(c.left) + ' left'}</span></div>
-      <div class="prog"><i style="width:${pct.toFixed(1)}%;background:${col}"></i></div><div class="s num" style="margin-top:4px">${money(c.spent)} of ${money(c.budget)}</div></div></div>`;
+      <div class="prog"><i style="width:${pct.toFixed(1)}%;background:${col}"></i></div><div class="s num" style="margin-top:4px">${money(c.spent)} of ${money(c.budget)}</div></div>${act ? `<span class="penwrap">${pencil}</span>` : ''}</div>`;
   }
   function entryRow(e) {
     const inc = e.type === 'Income', cat = e.under ? catOf(e.under) : { emoji: '⚠️', color: '#C2412D' };
@@ -406,6 +409,65 @@
       const ob = sh.querySelector('#g-out'); if (ob) ob.onclick = () => amountSheet(g, 'withdraw');
     });
   }
+  // Savings hub (Home > Budgets > Savings): this month's saving, goals with interest, recent contributions
+  function savingsSheet(catId) {
+    const G = window.PBGoals, t = todayISO(), cat = state.categories.find(c => c.id === catId) || state.categories.find(c => /saving/i.test(c.name));
+    const v = E.monthView(state, month, t), row = v.categories.find(c => c.name === (cat && cat.name)) || { spent: 0, budget: 0 };
+    const goals = state.goals.map(g => ({ g, st: G.status(g, t) })), inGoals = goals.reduce((a, x) => a + x.st.balance, 0), interest = goals.reduce((a, x) => a + Math.max(0, x.st.interest), 0);
+    // one contribution is usually two records (logged in Savings + added to a goal): show it once
+    const goalItems = state.goals.flatMap(g => (g.entries || []).filter(e => e.type !== 'set').map(e => ({ date: e.date, amount: e.type === 'withdraw' ? -e.amount : e.amount, name: g.name, label: g.emoji + ' ' + g.name, sub: e.type === 'withdraw' ? 'Taken out' : 'Added to goal' })));
+    const logItems = state.log.filter(e => cat && e.category === cat.name && e.date).map(e => ({ date: e.date, amount: e.amount, name: e.what, label: e.what || cat.name, sub: 'Logged in ' + cat.name }));
+    const used = new Set();
+    goalItems.forEach(gi => { const k = logItems.findIndex((li, i) => !used.has(i) && li.date === gi.date && Math.abs(li.amount - gi.amount) < 0.005 && (li.name || '').toLowerCase() === gi.name.toLowerCase());
+      if (k >= 0) { used.add(k); gi.sub = 'Added to goal · logged in ' + cat.name; } });
+    const recent = goalItems.concat(logItems.filter((_, i) => !used.has(i))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+    const goalRows = goals.map(({ g, st }) => `<div class="row tap" data-sg="${g.id}"><span class="ico" style="background:var(--good-bg)">${esc(g.emoji || '⭐')}</span><div class="main"><div class="t">${esc(g.name)}</div>
+      <div class="s">${g.apy ? `${+g.apy}% ${g.kind === 'invest' ? 'growth est.' : 'APY'}` : 'No interest rate'}${st.interest > 0 ? ` · <span style="color:var(--good);font-weight:700">+${money(st.interest, true)}</span>` : ''}</div></div>
+      <span class="amt num">${money(st.balance)}</span><button class="pay" data-sfund="${g.id}" style="margin-left:4px">＋</button></div>`).join('');
+    openSheet(`<h3>${esc(cat ? cat.emoji + ' ' + cat.name : '🐷 Savings')}</h3>
+      <div class="hero" style="margin:0 0 4px;padding:14px 16px"><div class="trio" style="border:0;margin:0;padding:0">
+        <div><div class="k">Saved in ${MON[E.parse(month).m - 1].slice(0, 3)}</div><div class="v num">${money(row.spent)}</div><div class="s">of ${money(row.budget)} budget</div></div>
+        <div><div class="k">In goals</div><div class="v num">${money(inGoals)}</div><div class="s">${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}</div></div>
+        <div><div class="k">Interest</div><div class="v num" style="color:var(--good)">${money(interest, true)}</div><div class="s">estimated</div></div></div></div>
+      <button class="btn primary" data-sadd="1">＋ Add a contribution</button>
+      <h2>Goals <button data-snew="1">＋ New goal</button></h2>
+      <div class="card">${goalRows || '<div class="empty">No goals yet. Add one to track an emergency fund, a trip or retirement, with its interest rate.</div>'}</div>
+      <p class="note">Tap a goal to change its target, date or APY, match it to your bank balance, or take money out.</p>
+      <h2>Recent contributions</h2>
+      <div class="card">${recent.map(r => `<div class="row" style="min-height:48px"><div class="main"><div class="t" style="font-size:15px">${esc(r.label)}</div><div class="s">${shortDate(r.date)} · ${esc(r.sub)}</div></div><span class="amt num" style="${r.amount < 0 ? 'color:var(--bad)' : 'color:var(--good)'}">${r.amount < 0 ? '-' : '+'}${money(Math.abs(r.amount), true)}</span></div>`).join('') || '<div class="empty">Nothing saved yet.</div>'}</div>
+      <div class="sticky"><button class="btn" data-sedit="1">✏️ Edit savings budget</button></div>`, sh => {
+      sh.addEventListener('click', ev => {
+        const f = ev.target.closest('[data-sfund]'); if (f) { ev.stopPropagation(); return contributionSheet(f.dataset.sfund); }
+        const g = ev.target.closest('[data-sg]'); if (g) return goalSheet(state.goals.find(x => x.id === g.dataset.sg));
+        if (ev.target.closest('[data-sadd]')) return contributionSheet(null);
+        if (ev.target.closest('[data-snew]')) return goalSheet(null);
+        if (ev.target.closest('[data-sedit]') && cat) return catSheet(cat);
+      });
+    });
+  }
+  // one contribution: logged in the Savings category (so it counts as saved this month) and, optionally, added to a goal
+  function contributionSheet(goalId) {
+    const cat = state.categories.find(c => c.type !== 'Income' && /saving/i.test(c.name));
+    let pickGoal = goalId || (state.goals[0] ? state.goals[0].id : '');
+    const chips = () => [['', 'Just savings'], ...state.goals.map(g => [g.id, g.emoji + ' ' + g.name])].map(([id, l]) => `<button class="chip ${pickGoal === id ? 'on' : ''}" data-cg="${id}">${esc(l)}</button>`).join('');
+    openSheet(`<h3>Add a contribution</h3>
+      <div class="field"><label>Amount</label><input id="ca" type="text" inputmode="decimal" placeholder="$0" style="font-size:24px;font-weight:700"></div>
+      <div class="field"><label>Toward</label><div class="chips" id="cgs">${chips()}</div></div>
+      <div class="field"><label>Date</label><input id="cd" type="date" value="${todayISO()}"></div>
+      ${cat ? `<p class="note">It's logged in ${esc(cat.name)}, so it counts as saved this month.</p>` : '<p class="note">Tip: add a Savings category in Plan so contributions count toward this month too.</p>'}
+      <div class="sticky"><button class="btn primary" id="csave">Add contribution</button></div>`, sh => {
+      setTimeout(() => sh.querySelector('#ca').focus(), 200);
+      sh.querySelector('#cgs').onclick = ev => { const b = ev.target.closest('[data-cg]'); if (!b) return; pickGoal = b.dataset.cg; sh.querySelector('#cgs').innerHTML = chips(); };
+      sh.querySelector('#csave').onclick = () => {
+        const a = parseFloat(sh.querySelector('#ca').value.replace(/[$,\s]/g, '')), d = sh.querySelector('#cd').value || todayISO();
+        if (!isFinite(a) || a <= 0) return sh.querySelector('#ca').focus();
+        const g = state.goals.find(x => x.id === pickGoal);
+        const log = cat ? state.log.concat({ id: uid(), date: d, what: g ? g.name : 'Savings', category: cat.name, amount: a }) : state.log;
+        const goals = g ? state.goals.map(x => x.id === g.id ? { ...x, entries: (x.entries || []).concat({ id: uid(), date: d, amount: Math.round(a * 100) / 100, type: 'deposit' }) } : x) : state.goals;
+        closeSheet(); commit({ ...state, log, goals }, `${money(a, true)} saved${g ? ' toward ' + g.name : ''}`);
+      };
+    });
+  }
   function fundSheet(g) { amountSheet(g, 'deposit'); }
   // add to a goal, take money out, or match it to the real balance the bank shows
   function amountSheet(g, type) {
@@ -577,6 +639,7 @@
     if (act === 'edit') return entrySheet(state.log.find(x => x.id === el.dataset.id));
     if (act === 'bill') return billSheet(state.bills.find(x => x.id === el.dataset.id));
     if (act === 'cat') return catSheet(state.categories.find(x => x.id === el.dataset.id), el.dataset.type);
+    if (act === 'savings') return savingsSheet(el.dataset.id);
     if (act === 'goal') return goalSheet(state.goals.find(x => x.id === el.dataset.id));
     if (act === 'fund') { ev.stopPropagation(); return fundSheet(state.goals.find(x => x.id === el.dataset.id)); }
     if (act === 'backup') return doBackup();
