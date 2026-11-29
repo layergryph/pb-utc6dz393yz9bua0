@@ -34,13 +34,16 @@
 
   // ---------- theme ----------
   // mode = light/dark/auto; skin = the look (themes/<skin>.css). Both live in settings; ?theme=<skin> previews a look.
-  function applyTheme() { LG.applyTheme((state && state.settings.theme) || 'auto', state && state.settings.skin); }
+  function applyTheme() { LG.applyTheme((state && state.settings.theme) || 'auto', state && state.settings.skin); if (isSimple()) document.documentElement.dataset.calm = '1'; else delete document.documentElement.dataset.calm; }
+  let forceSimple = false;   // ?simple=1 direct link (screenshots), never saved
+  const isSimple = () => forceSimple || !!(state && state.settings.simple);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state) render(); });
 
   // ---------- data ----------
   function upgrade(s) {     // older saves: add emoji / colours / goals / settings
     s.settings = { theme: 'auto', onboarded: true, ...(s.settings || {}) };
     s.goals = (s.goals || []).map(g => window.PBGoals.upgradeGoal(g, todayISO()));
+    s.wishes = s.wishes || [];
     s.categories.forEach((c, i) => { if (!c.emoji) c.emoji = guessEmoji(c.name); if (!c.color) c.color = COLORS[i % COLORS.length]; });
     s.version = 2; return s;
   }
@@ -82,20 +85,21 @@
 
   // HOME
   function home(v) {
+    if (isSimple() && v.month === E.monthStart(todayISO())) return simpleHome(v);
     const leftToSpend = v.left - v.unpaidDue, pct = v.budget > 0 ? Math.min(1, v.spent / v.budget) : 0, C = 2 * Math.PI * 34;
     const b = v.banner, isNow = v.month === E.monthStart(todayISO());
-    const status = b.kind === 'ok' ? `<span class="status ok">✓ On track</span>` : b.kind === 'warn' ? `<span class="status warn">⚠ ${esc(b.text)}</span>` : `<span class="status start">Set a budget to get started</span>`;
+    const status = kindStatus(v);
     const line = v.safePerDay === null ? 'This month is over.' : leftToSpend > 0 ? `About <b>${money(v.safePerDay)}</b> a day for ${v.daysLeft} ${v.daysLeft === 1 ? 'day' : 'days'}` : 'Nothing left to spend this month';
     const bills = v.bills.slice().sort((a, c) => (a.status.startsWith('✓') - c.status.startsWith('✓')) || a.order - c.order);
     const billCards = bills.map(x => {
       const paid = x.status.startsWith('✓'), over = x.status.startsWith('⚠');
-      return `<div class="bill ${paid ? 'paid' : over ? 'over' : ''}"><div class="d">${paid ? '✓ Paid' : esc(x.status)}</div><div class="n">${esc(x.name)}</div><div class="a num">${money(x.amountDue)}</div>
+      return `<div class="bill ${paid ? 'paid' : over ? 'over' : ''}"><div class="d">${paid ? '✓ Paid' : over ? 'Past due' : esc(x.status)}</div><div class="n">${esc(x.name)}</div><div class="a num">${money(x.amountDue)}</div>
         <div class="s">${shortDate(x.due)}</div><div class="act">${paid ? '' : `<button class="pay" data-act="pay" data-id="${x.id}">Mark paid</button>`}</div></div>`;
     }).join('');
     const cats = v.categories.filter(c => c.budget || c.spent).sort((a, c) => (c.spent / (c.budget || 1)) - (a.spent / (a.budget || 1))).slice(0, 5);
     const recent = [...v.entries].filter(e => E.monthStart(e.date || '') === v.month).sort((a, c) => (c.date || '').localeCompare(a.date || '')).slice(0, 4);
     return `${topbar()}<div style="display:flex;justify-content:space-between;align-items:center"><h1>${isNow ? 'This month' : monthLabel(month)}</h1>${monthPicker()}</div>
-      ${backupNudge()}
+      ${freshCard()}${backupNudge()}
       <div class="hero">
         <div class="k">Left to spend</div>
         <div class="big num ${leftToSpend < 0 ? 'neg' : ''}" data-count="${leftToSpend}">${money(leftToSpend)}</div>
@@ -103,10 +107,11 @@
         ${runway(v)}
         <div class="trio"><div><div class="k">Income</div><div class="v num">${money(v.income)}</div></div><div><div class="k">Spent</div><div class="v num">${money(v.spent)}</div></div><div><div class="k">Bills still due</div><div class="v num">${money(v.unpaidDue)}</div></div></div>
       </div>
+      ${isNow ? affordButton() + wishCard() : ''}
       <h2>Bills this month <button data-act="go" data-tab="plan" data-seg="bills">${v.billsSummary.due ? `${money(v.billsSummary.paid)} of ${money(v.billsSummary.due)} paid` : 'Add bills'}</button></h2>
       ${billCards ? `<div class="strip">${billCards}</div>` : `<div class="card"><div class="empty">No bills due in ${monthLabel(month)}.</div></div>`}
       <h2>Budgets <button data-act="go" data-tab="plan" data-seg="budgets">See all</button></h2>
-      <div class="card">${cats.map(catRow).join('') || '<div class="empty">Give your categories a monthly budget in Plan.</div>'}${v.notSorted ? `<div class="row tap" data-act="go" data-tab="activity"><span class="ico" style="background:var(--bad-bg)">⚠️</span><div class="main"><div class="t" style="color:var(--bad)">Not sorted yet</div><div class="s">Some entries need a category or date</div></div><span class="amt" style="color:var(--bad)">${money(v.notSorted)}</span></div>` : ''}</div>
+      <div class="card">${cats.map(catRow).join('') || '<div class="empty">Give your categories a monthly budget in Plan.</div>'}${v.notSorted ? `<div class="row tap" data-act="go" data-tab="activity"><span class="ico" style="background:var(--warn-bg)">📝</span><div class="main"><div class="t">Needs a category</div><div class="s">Tap to tidy when you're ready</div></div><span class="amt">${money(v.notSorted)}</span></div>` : ''}</div>
       ${goalsCard()}
       <h2>Recent <button data-act="go" data-tab="activity">See all</button></h2>
       <div class="card">${recent.map(entryRow).join('') || '<div class="empty">Nothing yet this month. Tap ＋ to add your first expense.</div>'}</div>`;
@@ -131,6 +136,118 @@
     return `<div class="runway" role="img" aria-label="Month runway: ${esc(label)}">${cells}</div>
       <div class="rwkey"><span>${MON[p.m - 1].slice(0, 3)} 1</span><span><i class="kg"></i>spent <i class="ko"></i>over pace <i class="ka"></i>ahead</span><span>${MON[p.m - 1].slice(0, 3)} ${days}</span></div>`;
   }
+  // ---------- calm money (2026-11-29, ADHD-friendly research: Web Apps\_research\ADHD-friendly budgeting research 2026-11-29.md) ----------
+  // Kind wording, never alarms or counts of what was missed; nothing here ever blocks logging.
+  const K = window.PBCalm;
+  function kindStatus(v) {
+    if (v.banner.kind === 'start') return `<span class="status start">Set a budget to get started</span>`;
+    const st = K.toSort(v);
+    return st.items.length ? `<button class="status sort" data-act="sort">${esc(st.text)} ›</button>` : `<span class="status ok">✓ On track</span>`;
+  }
+  function freshCard() {
+    if (!K.needsFreshStart(state, todayISO(), 4)) return '';
+    return `<div class="card fresh"><div class="row"><span class="ico" style="background:var(--good-bg)">👋</span><div class="main"><div class="t">Welcome back</div><div class="s">Want to pick up from today? Your history stays.</div></div></div>
+      <div class="freshbtns"><button class="pay" data-act="fresh">Start fresh</button><button class="linkbtn" data-act="freshno">Not now</button></div></div>`;
+  }
+  const affordButton = () => `<button class="btn afford" data-act="afford">🤔 Can I afford this?</button>`;
+  function wishCard() {
+    const W = K.wishes(state.wishes, Date.now());
+    if (!W.ready.length && !W.waiting.length && !W.letGoTotal) return '';
+    const when = ms => { const d = new Date(ms); return d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+    const rows = W.ready.map(w => `<div class="row wish"><span class="ico" style="background:var(--soft)">🤔</span><div class="main"><div class="t">${esc(w.what || 'Something')} · ${money(w.amount, true)}</div><div class="s">Still want it?</div></div>
+        <button class="pay" data-act="wishbuy" data-id="${w.id}">Buy</button><button class="linkbtn" data-act="wishgo" data-id="${w.id}">Let it go</button></div>`)
+      .concat(W.waiting.map(w => `<div class="row wish"><span class="ico" style="background:var(--soft)">⏳</span><div class="main"><div class="t">${esc(w.what || 'Something')} · ${money(w.amount, true)}</div><div class="s">Decide after ${esc(when(w.readyAt))}</div></div>
+        <button class="linkbtn" data-act="wishgo" data-id="${w.id}">Let it go</button></div>`)).join('');
+    return `<h2>Thinking about it</h2><div class="card">${rows}${W.letGoTotal ? `<div class="row"><span class="ico" style="background:var(--good-bg)">🌱</span><div class="main"><div class="t">${money(W.letGoTotal, true)} kept</div><div class="s">from things you decided to let go</div></div></div>` : ''}</div>`;
+  }
+  // Simple Home: today's money, the next bill, the afford check and ＋. Calm visuals (see app.css [data-calm]).
+  function simpleHome(v) {
+    const t = todayISO(), d = K.today(v, t);
+    const next = v.bills.filter(x => !x.status.startsWith('✓')).sort((a, c) => (a.due || '').localeCompare(c.due || ''))[0];
+    const dayLine = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    return `${topbar()}<h1>Today</h1><p class="sub">${esc(dayLine)}</p>
+      ${freshCard()}
+      <div class="hero">
+        <div class="k">Left for today</div>
+        <div class="big num ${d.leftToday < 0 ? 'neg' : ''}">${money(d.leftToday)}</div>
+        <div class="line">${d.closed ? 'This month is over.' : `of <b>${money(d.share)}</b> for today · <b>${money(d.leftToSpend)}</b> left this month`}</div>
+        ${kindStatus(v)}
+      </div>
+      ${affordButton()}
+      <h2>Next bill</h2>
+      <div class="card">${next ? `<div class="row"><span class="ico" style="background:var(--soft)">🧾</span><div class="main"><div class="t">${esc(next.name)} · ${money(next.amountDue)}</div><div class="s">${next.status.startsWith('⚠') ? 'Past due, ' + shortDate(next.due) : shortDate(next.due)}</div></div><button class="pay" data-act="pay" data-id="${next.id}">Mark paid</button></div>` : '<div class="empty">No more bills this month.</div>'}</div>
+      ${wishCard()}
+      <button class="linkbtn more" data-act="fullhome">Show everything</button>`;
+  }
+  function affordSheet() {
+    const t = todayISO(), v = E.monthView(state, E.monthStart(t), t);
+    openSheet(`<h3>Can I afford this?</h3>
+      <div class="field"><label for="af-a">Price</label><input id="af-a" type="text" inputmode="decimal" placeholder="$0" style="font-size:26px;font-weight:700"></div>
+      <div class="field"><label for="af-w">What is it? (optional)</label><input id="af-w" type="text" placeholder="e.g. new headphones"></div>
+      <div class="card affordres" id="af-r"><div class="empty">Type a price to see what it does to this month.</div></div>
+      <p class="note">Just a check. Nothing is logged until you choose.</p>
+      <div class="sticky twobtn"><button class="btn" id="af-wait">Wait 24 hours</button><button class="btn primary" id="af-buy">Buy it</button></div>`, sh => {
+      const A = () => parseFloat((sh.querySelector('#af-a').value || '').replace(/[$,\s]/g, ''));
+      const show = () => {
+        const a = A(), box = sh.querySelector('#af-r');
+        if (!isFinite(a) || a <= 0) { box.innerHTML = '<div class="empty">Type a price to see what it does to this month.</div>'; return; }
+        const r = K.afford(v, a, t);
+        box.innerHTML = r.verdict === 'fits' ? `<div class="afv fits">✓ Yes, it fits</div><p>You'd still have <b>${money(r.leftAfter)}</b> this month, about <b>${money(r.perDayAfter)}</b> a day.</p>`
+          : r.verdict === 'stretch' ? `<div class="afv stretch">It fits this month</div><p>It's more than today's <b>${money(Math.max(0, r.leftToday))}</b>, so the days ahead get a little less: about <b>${money(r.perDayAfter)}</b> a day instead of ${money(r.perDayBefore)}.</p>`
+          : `<div class="afv short">Not this month</div><p>It's <b>${money(-r.leftAfter)}</b> more than what's left. Waiting a day or two is an option.</p>`;
+      };
+      setTimeout(() => sh.querySelector('#af-a').focus(), 200);
+      sh.querySelector('#af-a').addEventListener('input', show);
+      sh.querySelector('#af-buy').onclick = () => { const a = A(); if (!isFinite(a) || a <= 0) return sh.querySelector('#af-a').focus(); const w = sh.querySelector('#af-w').value.trim();
+        closeSheet(); entrySheet({ id: uid(), date: t, what: w, category: '', amount: a, _new: true }); };
+      sh.querySelector('#af-wait').onclick = () => { const a = A(); if (!isFinite(a) || a <= 0) return sh.querySelector('#af-a').focus(); const w = sh.querySelector('#af-w').value.trim();
+        closeSheet(); commit({ ...state, wishes: (state.wishes || []).concat({ id: uid(), what: w, amount: Math.round(a * 100) / 100, at: Date.now() }) }, 'Saved to "Thinking about it". Decide tomorrow.'); };
+    });
+  }
+  function sortSheet() {
+    const t = todayISO(), v = E.monthView(state, month, t), st = K.toSort(v);
+    const rows = st.items.map(x => x.kind === 'bill' ? `<div class="row"><span class="ico" style="background:var(--soft)">🧾</span><div class="main"><div class="t">${esc(x.name)} · ${money(x.amount)}</div><div class="s">Was due ${shortDate(x.due)}</div></div><button class="pay" data-sp="${x.id}">Mark paid</button></div>`
+      : x.kind === 'over' ? `<div class="row tap" data-sc="${esc(x.name)}"><span class="ico" style="background:var(--soft)">${esc(catOf(x.name).emoji || '•')}</span><div class="main"><div class="t">${esc(x.name)}</div><div class="s">${money(x.amount, true)} past its plan · tap to adjust</div></div></div>`
+      : `<div class="row tap" data-sf="1"><span class="ico" style="background:var(--soft)">📝</span><div class="main"><div class="t">${x.n} ${x.n === 1 ? 'entry needs' : 'entries need'} a category</div><div class="s">Tap to see ${x.n === 1 ? 'it' : 'them'}</div></div></div>`).join('');
+    openSheet(`<h3>Things to sort</h3>
+      <p class="note">Nothing here is a problem. Tidy what you can, when you're ready.</p>
+      <div class="card">${rows || '<div class="empty">All sorted. ✓</div>'}</div>
+      <button class="btn" data-sfresh="1">Start fresh from today</button>`, sh => {
+      sh.addEventListener('click', ev => {
+        const p = ev.target.closest('[data-sp]');
+        if (p) { const b = state.bills.find(x => x.id === p.dataset.sp), due = (st.items.find(x => x.id === b.id) || {}).due || t; closeSheet();
+          return commit({ ...state, log: state.log.concat({ id: uid(), date: due, what: b.name, category: '', amount: +b.amount }) }, `✓ ${b.name} checked off`); }
+        const c = ev.target.closest('[data-sc]'); if (c) return catSheet(state.categories.find(x => x.name === c.dataset.sc));
+        if (ev.target.closest('[data-sf]')) { closeSheet(); tab = 'activity'; return render(); }
+        if (ev.target.closest('[data-sfresh]')) return freshSheet();
+      });
+    });
+  }
+  function freshSheet() {
+    const t = todayISO(), v = E.monthView(state, E.monthStart(t), t), past = v.bills.filter(x => x.status.startsWith('⚠'));
+    const spendCats = state.categories.filter(c => c.type !== 'Income' && !/saving/i.test(c.name));
+    let paid = new Set(), cat = (spendCats.find(c => /misc/i.test(c.name)) || spendCats[0] || {}).name || '';
+    const chips = () => spendCats.map(c => `<button class="chip ${cat === c.name ? 'on' : ''}" data-fc="${esc(c.name)}">${esc(c.emoji || '')} ${esc(c.name)}</button>`).join('');
+    openSheet(`<h3>Start fresh from today</h3>
+      <p class="note">Everything you've logged stays. This just gets today's numbers right so you can carry on.</p>
+      ${past.length ? `<h2>Bills you may have paid</h2><div class="card">${past.map(b => `<div class="row tap" data-fb="${b.id}"><span class="ico" style="background:var(--soft)">🧾</span><div class="main"><div class="t">${esc(b.name)} · ${money(b.amountDue)}</div><div class="s">Tap if it's already paid</div></div><span class="tick" data-tick="${b.id}"></span></div>`).join('')}</div>` : ''}
+      <h2>Spent money you didn't log?</h2>
+      <div class="field"><label for="fr-a">Add it as one amount (optional)</label><input id="fr-a" type="text" inputmode="decimal" placeholder="$0"></div>
+      <div class="field"><label>Count it under</label><div class="chips" id="fr-c">${chips()}</div></div>
+      <div class="sticky"><button class="btn primary" id="fr-go">Start fresh</button></div>`, sh => {
+      sh.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-fb]'); if (b) { const id = b.dataset.fb; paid.has(id) ? paid.delete(id) : paid.add(id); sh.querySelector(`[data-tick="${id}"]`).classList.toggle('on', paid.has(id)); return; }
+        const c = ev.target.closest('[data-fc]'); if (c) { cat = c.dataset.fc; sh.querySelector('#fr-c').innerHTML = chips(); }
+      });
+      sh.querySelector('#fr-go').onclick = () => {
+        const a = parseFloat((sh.querySelector('#fr-a').value || '').replace(/[$,\s]/g, ''));
+        let log = state.log.concat(past.filter(x => paid.has(x.id)).map(x => ({ id: uid(), date: x.due, what: x.name, category: '', amount: +x.amountDue })));
+        if (isFinite(a) && a > 0 && cat) log = log.concat({ id: uid(), date: t, what: 'Catch-up (not itemised)', category: cat, amount: Math.round(a * 100) / 100 });
+        closeSheet(); commit({ ...state, log, settings: { ...state.settings, freshAt: t } }, 'Fresh start from today ✨');
+      };
+    });
+  }
+
   function goalsCard() {
     const G = window.PBGoals, t = todayISO();
     const rows = state.goals.map(g => { const st = G.status(g, t), pct = g.target > 0 ? Math.min(100, st.balance / g.target * 100) : 0, done = g.target > 0 && st.balance >= g.target;
@@ -532,15 +649,20 @@
       <h2>Appearance</h2><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-th="${k}">${l}</button>`).join('')}</div>
       ${LG.themes().length > 1 ? `<h2>Look</h2><div class="looks">${LG.themes().map(k => { const t = LOOKS[k] || { name: k, sub: '', dots: [] };
         return `<button class="look ${(document.documentElement.dataset.skin === k) ? 'on' : ''}" data-look="${k}"><span class="lookdots">${t.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></button>`; }).join('')}</div>` : ''}
+      <h2>Home</h2><div class="seg">${[['full', 'Everything'], ['simple', 'Simple']].map(([k, l]) => `<button class="${(state.settings.simple ? 'simple' : 'full') === k ? 'on' : ''}" data-hm="${k}">${l}</button>`).join('')}</div>
+      <p class="note">Simple shows today's money, the next bill and the afford check, with calmer visuals (no texture or motion).</p>
       <h2>Install</h2>
       <p class="note">${standalone ? '✓ Installed on your Home Screen.' : ios ? 'In Safari, tap <b>Share</b> then <b>Add to Home Screen</b>. Please do: iPhone keeps an app\'s data safe only when it\'s on the Home Screen.' : 'Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.'}</p>
       <h2>Start over</h2>
+      <button class="btn" data-s="freshstart">Start fresh from today</button>
       <button class="btn" data-s="demo">${SAMPLE_FULL ? 'Load the sample household' : 'Use suggested budgets'}</button>
       <button class="btn danger" data-s="fresh">Clear everything</button>
       <div class="signoff"><img src="logo-160.png" alt="LayerGryph" width="48" height="48"><div><b>Pocket Budget</b> by LAYER<span style="color:var(--gold)">GRYPH</span><br><span>Smarter sheets. Better systems.</span></div></div>
       <p class="note" style="text-align:center">Works offline · one-time purchase · no account<br>A budgeting tool, not financial advice.</p>
       <div class="sticky"><button class="btn primary" data-s="done">Done</button></div>`, sh => {
       sh.onclick = async ev => {
+        const hm = ev.target.closest('[data-hm]');
+        if (hm) { state.settings.simple = hm.dataset.hm === 'simple'; forceSimple = false; await S.save(state); sh.querySelectorAll('[data-hm]').forEach(x => x.classList.toggle('on', x === hm)); return render(); }
         const lk = ev.target.closest('[data-look]');
         if (lk) { state.settings.skin = lk.dataset.look; await S.save(state); applyTheme(); sh.querySelectorAll('[data-look]').forEach(x => x.classList.toggle('on', x === lk)); return render(); }
         const b = ev.target.closest('[data-s],[data-th]'); if (!b) return;
@@ -548,6 +670,7 @@
         if (b.dataset.th) { state.settings.theme = b.dataset.th; await S.save(state); applyTheme(); sh.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x === b)); return render(); }
         const s = b.dataset.s;
         if (s === 'backup') return doBackup();
+        if (s === 'freshstart') return freshSheet();
         if (s === 'csv') return S.download(S.logCsv(state), `pocket-budget-activity-${todayISO()}.csv`);
         if (s === 'restore') { const f = sh.querySelector('#restoreFile'); f.onchange = async () => { try { const st = upgrade(S.parseBackup(await f.files[0].text())); closeSheet(); await commit(st, 'Restored from backup'); } catch (e) { toast(e.message); } }; return f.click(); }
         if (s === 'demo') { if (state.log.length && !confirm('Replace your data with the sample household? You can undo right after.')) return; closeSheet(); return commit(demoState(), 'Sample household loaded'); }
@@ -625,6 +748,9 @@
         entries: [{ id: uid(), date: mAgo(11), amount: 600, type: 'deposit' }].concat([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(k => ({ id: uid(), date: mAgo(k), amount: 100, type: 'deposit' }))) },
       { id: uid(), name: 'Summer trip', emoji: '🏖️', target: 1200, date: addMonths(E.monthStart(todayISO()), 7), apy: 0, kind: 'savings',
         entries: [3, 2, 1, 0].map(k => ({ id: uid(), date: mAgo(k), amount: 112.5, type: 'deposit' })) }];
+    const H = 36e5, now = Date.now();
+    s.wishes = [{ id: uid(), what: 'New headphones', amount: 79, at: now - 30 * H }, { id: uid(), what: 'Throw blanket', amount: 34, at: now - 3 * H },
+      { id: uid(), what: 'Phone case', amount: 25, at: now - 72 * H, done: 'letgo', doneAt: now - 40 * H }];
     return s;
   }
   function starterState() {
@@ -665,6 +791,14 @@
     if (act === 'prev' || act === 'next') chartMonth = null;
     if (act === 'theme') { state.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; await S.save(state); return render(); }
     if (act === 'settings') return settingsSheet();
+    if (act === 'sort') return sortSheet();
+    if (act === 'afford') return affordSheet();
+    if (act === 'fresh') return freshSheet();
+    if (act === 'freshno') { return commit({ ...state, settings: { ...state.settings, freshSnooze: todayISO() } }); }
+    if (act === 'fullhome') { forceSimple = false; return commit({ ...state, settings: { ...state.settings, simple: false } }, 'Showing everything. Switch back in Settings.'); }
+    if (act === 'wishgo') { const w = state.wishes.find(x => x.id === el.dataset.id); return commit({ ...state, wishes: state.wishes.map(x => x.id === w.id ? { ...x, done: 'letgo', doneAt: Date.now() } : x) }, `Let go. ${money(w.amount, true)} stays with you.`); }
+    if (act === 'wishbuy') { const w = state.wishes.find(x => x.id === el.dataset.id); state = { ...state, wishes: state.wishes.map(x => x.id === w.id ? { ...x, done: 'bought', doneAt: Date.now() } : x) }; await S.save(state); render();
+      return entrySheet({ id: uid(), date: todayISO(), what: w.what, category: '', amount: w.amount, _new: true }); }
     if (act === 'pay') {
       const b = state.bills.find(x => x.id === el.dataset.id), v = E.monthView(state, month, todayISO()).bills.find(x => x.id === b.id);
       const t = todayISO(), date = E.monthStart(t) === month ? t : v.due;
@@ -688,7 +822,7 @@
   // ---------- build check ----------
   // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
   // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
-  const APP_BUILD = '17';   // stamped by _shell/tools/build.js
+  const APP_BUILD = '18';   // stamped by _shell/tools/build.js
   if (!LG.buildCheck(APP_BUILD)) return;
 
   // ---------- start ----------
@@ -703,6 +837,10 @@
     if (qp.get('sheet') === 'save') setTimeout(() => entrySheet(null, 'save'), 50);
     if (qp.get('sheet') === 'settings') setTimeout(() => settingsSheet(), 50);
     if (qp.get('onb') === '1') setTimeout(() => onboarding(), 50);
+    if (qp.get('simple') === '1') forceSimple = true;
+    if (qp.get('sheet') === 'afford') setTimeout(() => { affordSheet(); const i = document.querySelector('#af-a'); if (qp.get('amt') && i) { i.value = qp.get('amt'); i.dispatchEvent(new Event('input')); } }, 50);
+    if (qp.get('sheet') === 'sort') setTimeout(() => sortSheet(), 50);
+    if (qp.get('sheet') === 'fresh') setTimeout(() => freshSheet(), 50);
     render();
     if (!state.settings.onboarded) onboarding();
     S.persist();

@@ -108,3 +108,21 @@
 .rwkey{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.02em}
 .rwkey i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
 .rwkey .ko{background:var(--rw-over,var(--bad))} .rwkey .kg{background:var(--rw-gone,color-mix(in srgb,var(--sub) 45%,transparent))} .rwkey .ka{background:var(--rw-ahead,var(--sav))}
+/* calm money: kind status, afford check, thinking list, fresh start, Simple Home (2026-11-29) */
+.status.sort{background:var(--warn-bg);color:var(--ink);cursor:pointer}
+.bill.over .d{color:var(--warn)}
+.afford{margin-top:14px}
+.linkbtn{color:var(--accent);font-weight:700;font-size:14px;padding:8px 6px}
+.linkbtn.more{display:block;margin:18px auto 0}
+.wish .pay{margin-left:4px}
+.fresh{margin-top:12px} .freshbtns{display:flex;gap:10px;align-items:center;padding:0 14px 12px 64px}
+.affordres{padding:14px 16px;margin-top:6px} .affordres p{margin:6px 0 0;color:var(--sub);font-size:15px} .affordres b{color:var(--ink)}
+.afv{font-weight:800;font-size:18px} .afv.fits{color:var(--good)} .afv.stretch{color:var(--warn)} .afv.short{color:var(--ink)}
+.twobtn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tick{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center}
+.tick.on{background:var(--good);border-color:var(--good)} .tick.on::after{content:"✓";color:#fff;font-weight:800}
+/* calm mode (Simple Home): no texture, halftone, tilt or motion */
+:root[data-calm] body::after,:root[data-calm] .hero::before,:root[data-calm] .bgfx{display:none!important}
+:root[data-calm] *,:root[data-calm] *::before,:root[data-calm] *::after{animation:none!important;transition:none!important}
+:root[data-calm] .status{transform:none!important}
+:root[data-calm] .hero .big{text-shadow:none!important}
