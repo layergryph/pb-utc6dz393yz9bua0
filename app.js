@@ -218,10 +218,23 @@
   }
 
   // ---------- sheets ----------
+  // Sheets are sized to the VISIBLE screen (visualViewport), not the page: iPhone browsers draw their toolbars over
+  // the page, so a page-height sheet pushes its top off-screen. Layout: fixed head · scrolling middle · fixed footer.
+  function fitViewport() {
+    const vv = window.visualViewport, r = document.documentElement.style;
+    r.setProperty('--vvh', (vv ? vv.height : innerHeight) + 'px'); r.setProperty('--vvt', (vv ? vv.offsetTop : 0) + 'px');
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
+  addEventListener('resize', fitViewport); fitViewport();
   function openSheet(html, onMount) {
-    layer.innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
-    const scrim = layer.firstChild; scrim.addEventListener('click', e => { if (e.target === scrim) closeSheet(); });
-    onMount && onMount(scrim.firstChild);
+    fitViewport();
+    layer.innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sbody">${html}</div></div></div>`;
+    const scrim = layer.firstChild, sheet = scrim.firstChild, body = sheet.querySelector('.sbody');
+    const head = body.querySelector(':scope > .sheethead'), foot = body.querySelector(':scope > .sticky');
+    if (head) sheet.insertBefore(head, body);
+    if (foot) sheet.appendChild(foot);
+    scrim.addEventListener('click', e => { if (e.target === scrim) closeSheet(); });
+    onMount && onMount(sheet);
   }
   const closeSheet = () => { layer.innerHTML = ''; document.onkeydown = null; };
 
@@ -260,7 +273,7 @@
         draw(sh); const a = sh.querySelector('#amt'); a.classList.remove('bump'); void a.offsetWidth; a.classList.add('bump'); };
       // visible + felt press: flash the key on touch (iPhone shows no press state by default), buzz on Android
       sh.querySelectorAll('[data-key]').forEach(b => {
-        b.addEventListener('pointerdown', () => { b.classList.add('press'); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} });
+        b.addEventListener('pointerdown', () => { b.classList.add('press'); try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {} });
         ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => setTimeout(() => b.classList.remove('press'), 90)));
         b.onclick = () => press(b.dataset.key);
       });

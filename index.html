@@ -131,19 +131,22 @@ nav button.tab svg{width:24px;height:24px} nav button.tab.on{color:var(--ink)}
 :root[data-theme="dark"] .fab{background:var(--accent);color:var(--accent-ink)}
 .fab svg{width:28px;height:28px}
 /* sheet */
-.scrim{position:fixed;inset:0;background:rgba(10,15,28,.42);z-index:10;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
-.sheet{background:var(--bg1);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:10px 18px calc(16px + var(--safe-b));max-height:94vh;max-height:calc(100dvh - var(--safe-t) - 10px);overflow:auto;overscroll-behavior:contain;animation:up .24s cubic-bezier(.2,.8,.2,1)}
-.grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
+.scrim{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);background:rgba(10,15,28,.42);z-index:10;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.sheet{background:var(--bg1);width:100%;max-width:560px;border-radius:26px 26px 0 0;display:flex;flex-direction:column;max-height:calc(var(--vvh,100vh) - var(--safe-t) - 8px);overflow:hidden;animation:up .24s cubic-bezier(.2,.8,.2,1)}
+.grab{flex:none}
+.sbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 18px 12px}
+.grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:10px auto 8px}
 .sheet h3{font-size:20px;font-weight:700;margin:2px 0 10px}
 .field{margin:12px 0} .field label{display:block;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px}
 .field input,.field select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:17px}
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .amount{text-align:center;font-size:52px;font-weight:750;letter-spacing:-.03em;margin:4px 0 2px}
-.sheethead{position:sticky;top:-10px;z-index:3;background:var(--bg1);margin:0 -18px;padding:4px 18px 6px;border-bottom:1px solid transparent}
+.sheethead{flex:none;padding:0 18px 4px;background:var(--bg1)}
 .amount.bump{animation:bump .16s ease-out}
 .key{transition:transform .08s ease,background-color .08s ease,box-shadow .08s ease;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .key.press{transform:scale(.92);background:var(--soft);box-shadow:none}
 :root[data-theme="dark"] .key.press{background:#25314D}
+@media (max-height:760px){.amount{font-size:42px;margin:0}.key{padding:9px 0;font-size:22px}.keys{gap:6px;margin:8px 0}}
 @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 .amount small{font-size:30px;color:var(--mute);font-weight:700}
 .kind{display:flex;justify-content:center;margin-bottom:6px}
@@ -153,7 +156,7 @@ nav button.tab svg{width:24px;height:24px} nav button.tab.on{color:var(--ink)}
 .cat{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px;border-radius:16px;background:var(--card);border:2px solid transparent;font-size:12px;font-weight:600;text-align:center;line-height:1.15}
 .cat .ico{width:40px;height:40px}
 .cat.on{border-color:var(--ink)} :root[data-theme="dark"] .cat.on{border-color:var(--accent)}
-.sticky{position:sticky;bottom:calc(-16px - var(--safe-b));background:linear-gradient(transparent,var(--bg1) 35%);padding:14px 0 calc(2px + var(--safe-b));margin-top:4px}
+.sticky{flex:none;padding:10px 18px calc(10px + var(--safe-b));background:var(--bg1);border-top:1px solid var(--line)}
 .sticky .btn{margin:0}
 .swatches{display:flex;flex-wrap:wrap;gap:8px} .swatch{width:30px;height:30px;border-radius:10px;border:3px solid transparent} .swatch.on{border-color:var(--ink)}
 .emojis{display:flex;flex-wrap:wrap;gap:6px} .emo{width:40px;height:40px;border-radius:12px;background:var(--card);font-size:20px;border:2px solid transparent} .emo.on{border-color:var(--ink)}
