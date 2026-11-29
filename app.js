@@ -109,8 +109,21 @@
       ${billCards ? `<div class="strip">${billCards}</div>` : `<div class="card"><div class="empty">No bills due in ${monthLabel(month)}.</div></div>`}
       <h2>Budgets <button data-act="go" data-tab="plan" data-seg="budgets">See all</button></h2>
       <div class="card">${cats.map(catRow).join('') || '<div class="empty">Give your categories a monthly budget in Plan.</div>'}${v.notSorted ? `<div class="row tap" data-act="go" data-tab="activity"><span class="ico" style="background:var(--bad-bg)">⚠️</span><div class="main"><div class="t" style="color:var(--bad)">Not sorted yet</div><div class="s">Some entries need a category or date</div></div><span class="amt" style="color:var(--bad)">${money(v.notSorted)}</span></div>` : ''}</div>
+      ${goalsCard()}
       <h2>Recent <button data-act="go" data-tab="activity">See all</button></h2>
       <div class="card">${recent.map(entryRow).join('') || '<div class="empty">Nothing yet this month. Tap ＋ to add your first expense.</div>'}</div>`;
+  }
+  function goalsCard() {
+    const G = window.PBGoals, t = todayISO();
+    const rows = state.goals.map(g => { const st = G.status(g, t), pct = g.target > 0 ? Math.min(100, st.balance / g.target * 100) : 0, done = g.target > 0 && st.balance >= g.target;
+      return `<div class="row tap goal" data-act="goal" data-id="${g.id}"><span class="ico" style="background:var(--good-bg)">${esc(g.emoji || '⭐')}</span><div class="main">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="t">${esc(g.name)}</span><span class="lft num">${money(st.balance)} <span style="color:var(--mute);font-weight:600">/ ${money(g.target)}</span></span></div>
+        <div class="prog"><i style="width:${pct.toFixed(1)}%;background:var(--good)"></i></div>
+        <div class="s" style="margin-top:4px">${done ? '🎉 Reached!' : `${Math.round(pct)}% there`}${g.apy ? ` · ${+g.apy}% ${g.kind === 'invest' ? 'est.' : 'APY'}` : ''}${st.interest > 0 ? ` · <span style="color:var(--good);font-weight:700">+${money(st.interest, true)} interest</span>` : ''}</div></div>
+        <button class="pay" data-act="contrib" data-id="${g.id}" aria-label="Add to ${esc(g.name)}">＋</button></div>`; }).join('');
+    return `<h2>Savings goals <button data-act="go" data-tab="plan" data-seg="goals">Manage</button></h2>
+      <div class="card">${rows || `<div class="empty">Saving for something? Set a goal (emergency fund, trip, car) and add your account's APY so it grows like your real balance.</div>`}
+        <div class="row tap" data-act="${state.goals.length ? 'savenow' : 'goal'}" data-id="" style="justify-content:center;color:var(--accent);font-weight:700">${state.goals.length ? '🐷 Add to savings' : '＋ Set a savings goal'}</div></div>`;
   }
   function catRow(c) {
     const cat = catOf(c.name), pct = c.budget > 0 ? Math.min(100, c.spent / c.budget * 100) : (c.spent > 0 ? 100 : 0);
@@ -269,28 +282,33 @@
 
   // quick add / edit: keypad first, then a category tile
   function entrySheet(e, kind0) {
-    const isNew = !e || !!e._new; if (e && e._new) { e = { ...e }; delete e._new; } const isBillName = n => state.bills.some(b => b.name.toLowerCase() === String(n || '').toLowerCase());
+    const isNew = !e || !!e._new; if (e && e._new) { e = { ...e }; delete e._new; }
+    const presetGoal = e && e.goalId; if (e && e.goalId) { e = { ...e }; delete e.goalId; } const isBillName = n => state.bills.some(b => b.name.toLowerCase() === String(n || '').toLowerCase());
     e = e || { id: uid(), date: todayISO(), what: '', category: '', amount: null };
     let kind = kind0 || (!isNew && !e.category && isBillName(e.what) ? 'bill' : (state.categories.find(c => c.name === e.category) || {}).type === 'Income' ? 'income' : 'expense');
-    let amt = e.amount == null ? '' : String(Math.abs(e.amount)), pick = kind === 'bill' ? e.what : e.category, date = e.date;
+    const savCat = state.categories.find(c => c.type !== 'Income' && /saving/i.test(c.name));
+    let amt = e.amount == null ? '' : String(Math.abs(e.amount)), pick = kind === 'bill' ? e.what : kind === 'save' ? (presetGoal ? 'g:' + presetGoal : (state.goals[0] ? 'g:' + state.goals[0].id : 'g:')) : e.category, date = e.date;
     const counts = {}; state.log.slice(-80).forEach(x => { if (x.category) counts[x.category] = (counts[x.category] || 0) + 1; });
     const draw = sh => {
       const list = kind === 'bill' ? state.bills.map(b => ({ name: b.name, emoji: '🧾', color: '#6C7A96', amount: b.amount }))
+        : kind === 'save' ? state.goals.map(g => ({ key: 'g:' + g.id, name: g.name, emoji: g.emoji || '⭐', color: '#3D9970' })).concat([{ key: 'g:', name: 'Just savings', emoji: '🐷', color: '#5B7FDB' }], [{ key: 'new', name: 'New goal', emoji: '＋', color: '#8A90A0' }])
         : state.categories.filter(c => (c.type === 'Income') === (kind === 'income')).slice().sort((a, b) => (counts[b.name] || 0) - (counts[a.name] || 0));
       sh.querySelector('#amt').innerHTML = amt ? `$${esc(amt)}` : '<small>$</small>0';
-      sh.querySelector('#tiles').innerHTML = list.map(c => `<button class="cat ${pick === c.name ? 'on' : ''}" data-pick="${esc(c.name)}" ${c.amount != null ? `data-amt="${c.amount}"` : ''}>${icon(c, 40)}<span>${esc(c.name)}</span></button>`).join('')
+      sh.querySelector('#tiles').innerHTML = list.map(c => { const k = c.key != null ? c.key : c.name; return `<button class="cat ${pick === k ? 'on' : ''}" data-pick="${esc(k)}" ${c.amount != null ? `data-amt="${c.amount}"` : ''}>${icon(c, 40)}<span>${esc(c.name)}</span></button>`; }).join('')
         || `<div class="empty" style="grid-column:1/-1">${kind === 'bill' ? 'No bills yet. Add them in Plan.' : 'No categories yet.'}</div>`;
       sh.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
       sh.querySelectorAll('[data-date]').forEach(b => b.classList.toggle('on', b.dataset.date === date));
       sh.querySelector('#f-date').value = date;
       sh.querySelector('#what').placeholder = kind === 'income' ? 'e.g. Paycheck (optional)' : kind === 'bill' ? 'Bill name' : 'e.g. Trader Joe\'s (optional)';
-      sh.querySelector('#whatwrap').classList.toggle('hide', kind === 'bill');
+      sh.querySelector('#whatwrap').classList.toggle('hide', kind === 'bill' || kind === 'save');
+      sh.querySelector('#savehint').classList.toggle('hide', kind !== 'save');
     };
     const t = todayISO(), y = addDays(t, -1);
-    openSheet(`<div class="sheethead"><div class="seg">${[['expense', 'Expense'], ['income', 'Income'], ['bill', 'Pay a bill']].map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('')}</div>
+    openSheet(`<div class="sheethead"><div class="seg">${[['expense', 'Expense'], ['income', 'Income'], ['save', 'Save'], ['bill', 'Bill']].map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('')}</div>
       <div class="amount num" id="amt" aria-live="polite"></div></div>
       <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(k => `<button class="key" data-key="${k}">${k}</button>`).join('')}</div>
       <div class="cats" id="tiles"></div>
+      <p class="note hide" id="savehint">Pick the goal it's for. ${savCat ? `It also counts as saved this month (${esc(savCat.name)} budget).` : 'Tip: add a Savings category in Plan so it counts toward this month too.'}</p>
       <div class="field" id="whatwrap"><label>Note</label><input id="what" type="text" value="${esc(kind === 'bill' ? '' : e.what)}" autocomplete="off"></div>
       <div class="field"><label>Date</label><div class="chips"><button class="chip" data-date="${t}">Today</button><button class="chip" data-date="${y}">Yesterday</button>
         <input id="f-date" type="date" style="flex:1;min-width:140px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px"></div></div>
@@ -308,12 +326,23 @@
       });
       document.onkeydown = ev => { if (ev.target.tagName === 'INPUT') return; if (/^[0-9.]$/.test(ev.key)) press(ev.key); else if (ev.key === 'Backspace') press('⌫'); else if (ev.key === 'Enter') sh.querySelector('#save').click(); else if (ev.key === 'Escape') closeSheet(); };
       sh.querySelectorAll('.seg button').forEach(b => b.onclick = () => { kind = b.dataset.k; pick = ''; draw(sh); });
-      sh.querySelector('#tiles').onclick = ev => { const b = ev.target.closest('[data-pick]'); if (!b) return; pick = b.dataset.pick; if (b.dataset.amt && !amt) amt = String(+b.dataset.amt); draw(sh); };
+      sh.querySelector('#tiles').onclick = ev => { const b = ev.target.closest('[data-pick]'); if (!b) return;
+        if (b.dataset.pick === 'new') { closeSheet(); return goalSheet(null); }
+        pick = b.dataset.pick; if (b.dataset.amt && !amt) amt = String(+b.dataset.amt);
+        if (kind === 'expense' && isNew && savCat && pick === savCat.name && state.goals.length) { kind = 'save'; pick = 'g:' + state.goals[0].id; toast('Saving: pick the goal it\'s for'); }
+        draw(sh); };
       sh.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { date = b.dataset.date; draw(sh); });
       sh.querySelector('#f-date').onchange = ev => { date = ev.target.value; draw(sh); };
       sh.querySelector('#save').onclick = () => {
         const a = parseFloat(amt);
         if (!isFinite(a) || a === 0) { const el = sh.querySelector('#amt'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); return toast('Type an amount'); }
+        if (kind === 'save') {
+          const g = state.goals.find(x => 'g:' + x.id === pick);
+          if (!g && !savCat) return toast('Pick a goal');
+          const log = savCat ? state.log.concat({ id: uid(), date, what: g ? g.name : 'Savings', category: savCat.name, amount: a }) : state.log;
+          const goals = g ? state.goals.map(x => x.id === g.id ? { ...x, entries: (x.entries || []).concat({ id: uid(), date, amount: Math.round(a * 100) / 100, type: 'deposit' }) } : x) : state.goals;
+          closeSheet(); return commit({ ...state, log, goals }, `🐷 ${money(a, true)} saved${g ? ' toward ' + g.name : ''}`);
+        }
         if (!pick) return toast(kind === 'bill' ? 'Pick which bill' : 'Pick a category');
         const note = sh.querySelector('#what').value.trim();
         const item = kind === 'bill' ? { ...e, amount: a, what: pick, category: '', date } : { ...e, amount: a, what: note, category: pick, date };
@@ -640,6 +669,8 @@
     if (act === 'bill') return billSheet(state.bills.find(x => x.id === el.dataset.id));
     if (act === 'cat') return catSheet(state.categories.find(x => x.id === el.dataset.id), el.dataset.type);
     if (act === 'savings') return savingsSheet(el.dataset.id);
+    if (act === 'contrib') { ev.stopPropagation(); return entrySheet({ id: uid(), date: todayISO(), what: '', category: '', amount: null, goalId: el.dataset.id, _new: true }, 'save'); }
+    if (act === 'savenow') return entrySheet(null, 'save');
     if (act === 'goal') return goalSheet(state.goals.find(x => x.id === el.dataset.id));
     if (act === 'fund') { ev.stopPropagation(); return fundSheet(state.goals.find(x => x.id === el.dataset.id)); }
     if (act === 'backup') return doBackup();
@@ -658,6 +689,7 @@
     if (location.hash === '#demo') { state = demoState(); await S.save(state); }
     const qp = new URLSearchParams(location.search); if (qp.get('tab')) tab = qp.get('tab'); if (qp.get('seg')) planSeg = qp.get('seg');   // direct links (screenshots, help)
     if (qp.get('sheet') === 'add') setTimeout(() => entrySheet(null), 50);
+    if (qp.get('sheet') === 'save') setTimeout(() => entrySheet(null, 'save'), 50);
     render();
     if (!state.settings.onboarded) onboarding();
     S.persist();
