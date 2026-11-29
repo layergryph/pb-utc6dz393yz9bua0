@@ -245,8 +245,8 @@
       sh.querySelector('#whatwrap').classList.toggle('hide', kind === 'bill');
     };
     const t = todayISO(), y = addDays(t, -1);
-    openSheet(`<div class="seg">${[['expense', 'Expense'], ['income', 'Income'], ['bill', 'Pay a bill']].map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('')}</div>
-      <div class="amount num" id="amt" aria-live="polite"></div>
+    openSheet(`<div class="sheethead"><div class="seg">${[['expense', 'Expense'], ['income', 'Income'], ['bill', 'Pay a bill']].map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('')}</div>
+      <div class="amount num" id="amt" aria-live="polite"></div></div>
       <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(k => `<button class="key" data-key="${k}">${k}</button>`).join('')}</div>
       <div class="cats" id="tiles"></div>
       <div class="field" id="whatwrap"><label>Note</label><input id="what" type="text" value="${esc(kind === 'bill' ? '' : e.what)}" autocomplete="off"></div>
@@ -256,8 +256,14 @@
       <div class="sticky"><button class="btn primary" id="save">${isNew ? 'Add' : 'Save'}</button></div>`, sh => {
       draw(sh);
       const press = k => { if (k === '⌫') amt = amt.slice(0, -1); else if (k === '.') { if (!amt.includes('.')) amt = (amt || '0') + '.'; }
-        else if (!(amt.includes('.') && amt.split('.')[1].length >= 2) && amt.replace('.', '').length < 8) amt = amt === '0' ? k : amt + k; draw(sh); };
-      sh.querySelectorAll('[data-key]').forEach(b => b.onclick = () => press(b.dataset.key));
+        else if (!(amt.includes('.') && amt.split('.')[1].length >= 2) && amt.replace('.', '').length < 8) amt = amt === '0' ? k : amt + k;
+        draw(sh); const a = sh.querySelector('#amt'); a.classList.remove('bump'); void a.offsetWidth; a.classList.add('bump'); };
+      // visible + felt press: flash the key on touch (iPhone shows no press state by default), buzz on Android
+      sh.querySelectorAll('[data-key]').forEach(b => {
+        b.addEventListener('pointerdown', () => { b.classList.add('press'); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => setTimeout(() => b.classList.remove('press'), 90)));
+        b.onclick = () => press(b.dataset.key);
+      });
       document.onkeydown = ev => { if (ev.target.tagName === 'INPUT') return; if (/^[0-9.]$/.test(ev.key)) press(ev.key); else if (ev.key === 'Backspace') press('⌫'); else if (ev.key === 'Enter') sh.querySelector('#save').click(); else if (ev.key === 'Escape') closeSheet(); };
       sh.querySelectorAll('.seg button').forEach(b => b.onclick = () => { kind = b.dataset.k; pick = ''; draw(sh); });
       sh.querySelector('#tiles').onclick = ev => { const b = ev.target.closest('[data-pick]'); if (!b) return; pick = b.dataset.pick; if (b.dataset.amt && !amt) amt = String(+b.dataset.amt); draw(sh); };
