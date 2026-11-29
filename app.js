@@ -23,7 +23,7 @@
   const catOf = name => name === 'Bills' ? { name: 'Bills', emoji: '🧾', color: '#6C7A96' } : (state.categories.find(c => c.name === name) || { name, emoji: '⚠️', color: '#C2412D' });
   const icon = (c, size) => `<span class="ico" style="background:${c.color}22;${size ? `width:${size}px;height:${size}px` : ''}">${esc(c.emoji || '•')}</span>`;
 
-  let chartMonth = null, state = null, meta = {}, tab = 'home', month = E.monthStart(todayISO()), query = '', filter = 'all', planSeg = 'budgets';
+  let calDay = null, chartMonth = null, state = null, meta = {}, tab = 'home', month = E.monthStart(todayISO()), query = '', filter = 'all', planSeg = 'budgets';
 
   // ---------- theme ----------
   function applyTheme() {
@@ -192,9 +192,9 @@
     const daily = {}; v.entries.filter(e => e.type === 'Spend' && e.date && E.monthStart(e.date) === v.month).forEach(e => { daily[e.date] = (daily[e.date] || 0) + e.amount; });
     const dmax = Math.max(1, ...Object.values(daily)), tdy = todayISO();
     let cal = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="h">${d}</div>`).join('') + '<div class="c blank"></div>'.repeat(first);
-    for (let d = 1; d <= days; d++) { const iso = E.iso(p.y, p.m, d), amt = daily[iso] || 0, a = amt ? 0.18 + 0.82 * amt / dmax : 0;
+    for (let d = 1; d <= days; d++) { const iso = E.iso(p.y, p.m, d), amt = daily[iso] || 0, a = amt ? 0.2 + 0.6 * Math.sqrt(amt / dmax) : 0;   // soft scale: one big rent day doesn't wash out the rest
       const short = amt >= 1000 ? '$' + (amt / 1000).toFixed(amt >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : amt ? '$' + Math.round(amt) : '';
-      cal += `<button class="c ${iso === tdy ? 'today' : ''}" data-act="day" data-d="${iso}" aria-label="${shortDate(iso)}: ${money(amt, true)} spent" style="${amt ? `background:color-mix(in srgb,var(--accent) ${Math.round(a * 100)}%,var(--soft));color:${a > .55 ? 'var(--card)' : 'var(--ink)'}` : ''}"><span>${d}</span>${short ? `<em>${short}</em>` : ''}</button>`; }
+      cal += `<button class="c ${iso === tdy ? 'today' : ''} ${iso === calDay ? 'sel' : ''}" data-act="day" data-d="${iso}" aria-label="${shortDate(iso)}: ${money(amt, true)} spent" style="${amt ? `background:color-mix(in srgb,var(--heat) ${Math.round(a * 100)}%,var(--soft));color:${a > .5 ? '#fff' : 'var(--ink)'}` : ''}"><span>${d}</span>${short ? `<em>${short}</em>` : ''}</button>`; }
     const spendDays = Object.keys(daily).length, big = Object.entries(daily).sort((a, b) => b[1] - a[1])[0];
     const elapsed = v.month === E.monthStart(tdy) ? E.parse(tdy).d : (v.month < E.monthStart(tdy) ? days : 0);
     return `${topbar()}<div style="display:flex;justify-content:space-between;align-items:center"><h1>Insights</h1>${monthPicker()}</div>
@@ -213,7 +213,8 @@
         <div class="keyline"><span><i style="background:var(--good)"></i>Income</span><span><i style="background:var(--accent)"></i>Spent</span><span><i style="background:var(--sav)"></i>Saved</span><span style="margin-left:auto">Avg saved <b class="num">${compact(avgSaved)}</b>/mo</span></div>
         <p class="note" style="margin:0 16px 14px">Money moved into Savings counts as saved, not spent.</p></div>
       <h2>Spending by day <span style="text-transform:none;letter-spacing:0;font-weight:600">${spendDays} spending ${spendDays === 1 ? 'day' : 'days'}</span></h2>
-      <div class="card"><div class="cal">${cal}</div><p class="note" style="margin:0 14px 12px">Darker = more spent. Tap a day to see what you bought.</p></div>`;
+      <div class="card"><div class="cal">${cal}</div><div class="calkey"><span><i class="k-today"></i>Today</span><span><i class="k-sel"></i>Selected</span><span><i class="k-heat"></i>Darker = more spent</span></div>
+        <p class="note" style="margin:0 14px 12px">${calDay && E.monthStart(calDay) === v.month ? `Selected: <b>${esc(dayName(calDay))}</b>, ${money(daily[calDay] || 0, true)} spent. Tap it again to see what you bought.` : 'Tap a day to see what you bought.'}</p></div>`;
   }
 
   // PLAN
@@ -675,7 +676,7 @@
     if (act === 'fund') { ev.stopPropagation(); return fundSheet(state.goals.find(x => x.id === el.dataset.id)); }
     if (act === 'backup') return doBackup();
     if (act === 'ics') return S.download(billsIcs(), 'pocket-budget-bills.ics');
-    if (act === 'day') return daySheet(el.dataset.d);
+    if (act === 'day') { calDay = el.dataset.d; render(); return daySheet(el.dataset.d); }
   }, true);
   document.addEventListener('input', ev => { if (ev.target.dataset.act === 'search') { query = ev.target.value; const pos = ev.target.selectionStart; render(); const s = $('.search'); s.focus(); s.setSelectionRange(pos, pos); } });
   $('#fab').onclick = ev => { ev.stopPropagation(); entrySheet(null); };
