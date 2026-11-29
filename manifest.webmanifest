@@ -1,0 +1,15 @@
+{
+  "name": "Pocket Budget by LayerGryph",
+  "short_name": "Pocket Budget",
+  "description": "Log a spend in seconds. See what's left this month, what's safe to spend per day, and which bills are due. Works offline; your data stays on your device.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FDFBF3",
+  "theme_color": "#FDFBF3",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
