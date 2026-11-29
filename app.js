@@ -68,8 +68,8 @@
       requestAnimationFrame(step);
     });
   }
-  const logo = `<svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="currentColor" opacity=".12"/><path d="M120 176h272a28 28 0 0 1 28 28v172a28 28 0 0 1-28 28H120a28 28 0 0 1-28-28V204a28 28 0 0 1 28-28z" fill="var(--ink)"/><rect x="300" y="252" width="120" height="76" rx="22" fill="var(--gold)"/></svg>`;
-  const topbar = () => `<div class="bar"><div class="brand">${logo}<span>POCKET <b>BUDGET</b></span></div>
+  const logo = `<img class="logo" src="logo-160.png" alt="" width="28" height="28">`;   // the LayerGryph gryphon
+  const topbar = () => `<div class="bar"><div class="brand">${logo}<span class="bt"><span>POCKET <b>BUDGET</b></span><small>by LayerGryph</small></span></div>
     <div style="display:flex;gap:8px"><button class="iconbtn" data-act="theme" aria-label="Light or dark">${document.documentElement.dataset.theme === 'dark'
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</button>
@@ -536,7 +536,8 @@
       <h2>Start over</h2>
       <button class="btn" data-s="demo">${SAMPLE_FULL ? 'Load the sample household' : 'Use suggested budgets'}</button>
       <button class="btn danger" data-s="fresh">Clear everything</button>
-      <p class="note" style="text-align:center;margin-top:16px">Pocket Budget by LayerGry<b style="color:var(--gold)">ph</b> · works offline · one-time purchase<br>A budgeting tool, not financial advice.</p>
+      <div class="signoff"><img src="logo-160.png" alt="LayerGryph" width="48" height="48"><div><b>Pocket Budget</b> by LAYER<span style="color:var(--gold)">GRYPH</span><br><span>Smarter sheets. Better systems.</span></div></div>
+      <p class="note" style="text-align:center">Works offline · one-time purchase · no account<br>A budgeting tool, not financial advice.</p>
       <div class="sticky"><button class="btn primary" data-s="done">Done</button></div>`, sh => {
       sh.onclick = async ev => {
         const b = ev.target.closest('[data-s],[data-th]'); if (!b) return;
@@ -577,7 +578,7 @@
     let i = 0;
     const el = document.createElement('div'); el.className = 'onb';
     const draw = () => { const [art, h, p] = slides[i];
-      el.innerHTML = `<div class="brand" style="justify-content:center">${logo}<span>POCKET <b>BUDGET</b></span></div>
+      el.innerHTML = `<div class="onbmark"><img src="logo-400.png" alt="LayerGryph" width="88" height="88"><div class="wm">LAYER<b>GRYPH</b></div><div class="tag">POCKET BUDGET</div></div>
         <div class="art"><div><div style="font-size:72px" class="pop">${art}</div><h1>${h}</h1><p>${p}</p></div></div>
         <div class="dots">${slides.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
         ${i < 2 ? '<button class="btn primary" data-o="next">Continue</button>' : '<button class="btn primary" data-o="fresh">Start my budget</button><button class="btn" data-o="demo">' + (SAMPLE_FULL ? 'Explore the sample first' : 'Start with suggested budgets') + '</button>'}`; };
@@ -684,7 +685,7 @@
   // ---------- build check ----------
   // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
   // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
-  const APP_BUILD = '11';
+  const APP_BUILD = '12';
   (function () {
     const m = document.querySelector('meta[name="pb-build"]'), page = m && m.content;
     let tried = null; try { tried = sessionStorage.getItem('pb-build-reload'); } catch (e) {}
@@ -704,6 +705,8 @@
     const qp = new URLSearchParams(location.search); if (qp.get('tab')) tab = qp.get('tab'); if (qp.get('seg')) planSeg = qp.get('seg');   // direct links (screenshots, help)
     if (qp.get('sheet') === 'add') setTimeout(() => entrySheet(null), 50);
     if (qp.get('sheet') === 'save') setTimeout(() => entrySheet(null, 'save'), 50);
+    if (qp.get('sheet') === 'settings') setTimeout(() => settingsSheet(), 50);
+    if (qp.get('onb') === '1') setTimeout(() => onboarding(), 50);
     render();
     if (!state.settings.onboarded) onboarding();
     S.persist();
