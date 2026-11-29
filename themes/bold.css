@@ -1,0 +1,78 @@
+/* Theme "Bold": the shop's Bold gallery style (mint ground, thick ink outlines, hard offset shadows, heavy type,
+ * black pill labels, tilted stickers), made into something only an app can do:
+ *  - a TWO-TONE stepped shadow (ink, then a colour) on every card, so surfaces look stacked like cut paper;
+ *  - everything you tap presses flat into its shadow and springs back;
+ *  - stickers (status, labels) sit slightly tilted and straighten when pressed.
+ * Owner direction 2026-11-29: "taking some strengths from our previous bold theme and making it novel to the web app,
+ * for example the two tone shadow look". No budget app in the 2026-11-29 novelty check uses this. */
+:root{
+  --bg1:#86D9B2; --bg2:#7BD0A8; --dot:#6FC59C; --card:#FFFFFF; --line:#111111; --ink:#111111; --sub:#2E3B35; --mute:#5C6B64;
+  --accent:#111111; --accent-ink:#FFFFFF; --sav:#2E6BE6; --heat:#FF6B35; --gold:#111111; --soft:#EAF7F0;
+  --good:#0E7A4E; --good-bg:#D5F3E4; --warn:#B26A00; --warn-bg:#FFF0C9; --bad:#E0321C; --bad-bg:#FFE1DA;
+  --glow1:transparent; --glow2:transparent; --glow3:transparent;
+  --pop:#FF8A3D; --pop2:#FFD23F;                                  /* the colour half of the two-tone shadow */
+  --edge:2.5px solid var(--ink);
+  --sh:3px 3px 0 var(--ink),6px 6px 0 var(--pop);                 /* two-tone stepped shadow */
+  --sh-sm:2px 2px 0 var(--ink),4px 4px 0 var(--pop);
+  --shadow:var(--sh); --shadow-lg:6px 6px 0 var(--ink);
+  --heavy:"SF Pro Display",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --rw-gone:#111111; --rw-over:#E0321C; --rw-ahead:#FF8A3D; --rw-now:#111111;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg1:#0E1613; --bg2:#121D18; --dot:#18251F; --card:#18231E; --line:#86D9B2; --ink:#F2FFF8; --sub:#B5CFC2; --mute:#7F998C;
+  --accent:#86D9B2; --accent-ink:#0E1613; --sav:#7FA8FF; --heat:#FF8A3D; --gold:#86D9B2; --soft:#203029;
+  --good:#6FE0A8; --good-bg:#173528; --warn:#FFCB5C; --warn-bg:#3A2E12; --bad:#FF7A66; --bad-bg:#3B1E19;
+  --pop:#FF8A3D; --edge:2.5px solid #86D9B2;
+  --sh:3px 3px 0 #86D9B2,6px 6px 0 var(--pop); --sh-sm:2px 2px 0 #86D9B2,4px 4px 0 var(--pop);
+  --shadow:var(--sh); --shadow-lg:6px 6px 0 #000;
+  --rw-gone:#86D9B2; --rw-over:#FF7A66; --rw-ahead:#FF8A3D; --rw-now:#F2FFF8;
+  color-scheme:dark;
+}
+.bgfx{display:none}
+/* heavy display type, like the gallery's headlines */
+h1,.onb h1{font-family:var(--heavy);font-weight:900;text-transform:uppercase;letter-spacing:-.01em;font-size:27px}
+.sheet h3{font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
+.num,.amount,.bill .a,.figs b,.amt{font-weight:800}
+h2{color:var(--ink);font-weight:900;letter-spacing:.12em}
+h2 a,h2 button{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.brand b{color:var(--ink)} .brand .logo{border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+/* outlined cards, two-tone shadows */
+.card,.bill,.iconbtn,.month,.search,.look,.chip,.key,.cat{border:var(--edge);box-shadow:var(--sh-sm)}
+.card{border-radius:16px;box-shadow:var(--sh);margin-right:6px} .bill{border-radius:14px} .key{border-radius:12px} .cat{border-radius:12px}
+.strip{padding-bottom:12px}
+.row{border-bottom:2px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.prog{height:8px;border:2px solid var(--ink);background:var(--card)} .prog i{border-radius:0}
+.ico{border:2px solid var(--ink)}
+/* press flat: the app answers your finger */
+.card .row.tap:active,.bill:active,.btn:active,.pay:active,.key:active,.key.press,.cat:active,.chip:active,.iconbtn:active,.look:active,.fab:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn,.pay,.key,.cat,.chip,.iconbtn,.look,.fab,.bill{transition:transform .07s ease,box-shadow .07s ease}
+/* buttons */
+.btn{border:var(--edge);border-radius:12px;box-shadow:var(--sh-sm);background:var(--card)}
+.btn.primary,:root[data-theme="dark"] .btn.primary{background:var(--ink);color:var(--card)}
+.pay,:root[data-theme="dark"] .pay{background:var(--ink);color:var(--card);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--pop)}
+.chip.on,:root[data-theme="dark"] .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.fab,:root[data-theme="dark"] .fab{background:var(--pop);color:#111;border:2.5px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink)}
+.seg{background:transparent;border:var(--edge);border-radius:12px} .seg button.on{background:var(--ink);color:var(--card);box-shadow:none}
+/* the hero: a white card with a black pill label and a tilted status sticker */
+.hero{border:var(--edge);box-shadow:var(--sh);border-radius:18px;margin-right:6px;overflow:visible}
+.hero .k{display:table;background:var(--ink);color:var(--card);border-radius:999px;padding:5px 11px;font-weight:800;letter-spacing:.1em}
+.hero .big{font-family:var(--heavy);font-weight:900;font-size:52px;letter-spacing:-.03em;margin-top:10px}
+.hero .big:not(.neg){background:linear-gradient(transparent 58%,var(--pop2) 58%,var(--pop2) 92%,transparent 92%);display:inline-block;padding:0 4px;margin-left:-4px}
+:root[data-theme="dark"] .hero .big:not(.neg){background:linear-gradient(transparent 58%,color-mix(in srgb,var(--pop) 55%,transparent) 58%,color-mix(in srgb,var(--pop) 55%,transparent) 92%,transparent 92%)}
+.hero .trio .k{background:none;color:var(--sub);padding:0}
+.status{border:2px solid var(--ink);transform:rotate(-1.5deg);box-shadow:2px 2px 0 var(--ink)}
+.trio{border-top:2px solid var(--ink)}
+.runway i{border:1.5px solid var(--ink)} .runway i.gone{background:var(--card)} .runway i.gone.over{background:var(--rw-over)}
+:root[data-theme="dark"] .runway i{border-color:#86D9B2}
+.rwkey i{border:1.5px solid var(--ink)} .rwkey .kg{background:var(--card)}
+/* tab bar + sheets */
+nav{background:var(--card);border-top:var(--edge)} nav button.tab.on{color:var(--ink)} nav button.tab.on svg{stroke-width:2.6}
+.sheet{border:var(--edge);border-bottom:0}
+.sticky{border-top:2px solid var(--ink)}
+.xbtn{border:2px solid var(--ink);background:var(--card);color:var(--ink)}
+.toast{border:2px solid var(--pop);box-shadow:4px 4px 0 var(--pop)}
+.cat.on,:root[data-theme="dark"] .cat.on{border-color:var(--ink);background:var(--pop2);color:#111}
+.look.on{border-color:var(--ink);background:var(--pop2);color:#111} .look.on small{color:#333}
+.dots i.on{background:var(--ink)}
+@media (prefers-reduced-motion:reduce){.status{transform:none}}
