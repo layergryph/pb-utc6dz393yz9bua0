@@ -164,7 +164,8 @@
     const dmax = Math.max(1, ...Object.values(daily)), tdy = todayISO();
     let cal = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="h">${d}</div>`).join('') + '<div class="c blank"></div>'.repeat(first);
     for (let d = 1; d <= days; d++) { const iso = E.iso(p.y, p.m, d), amt = daily[iso] || 0, a = amt ? 0.18 + 0.82 * amt / dmax : 0;
-      cal += `<div class="c ${iso === tdy ? 'today' : ''}" data-act="day" data-d="${iso}" title="${shortDate(iso)}: ${money(amt, true)}" style="${amt ? `background:color-mix(in srgb,var(--accent) ${Math.round(a * 100)}%,var(--soft));color:${a > .55 ? 'var(--card)' : 'var(--ink)'}` : ''}">${d}</div>`; }
+      const short = amt >= 1000 ? '$' + (amt / 1000).toFixed(amt >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : amt ? '$' + Math.round(amt) : '';
+      cal += `<button class="c ${iso === tdy ? 'today' : ''}" data-act="day" data-d="${iso}" aria-label="${shortDate(iso)}: ${money(amt, true)} spent" style="${amt ? `background:color-mix(in srgb,var(--accent) ${Math.round(a * 100)}%,var(--soft));color:${a > .55 ? 'var(--card)' : 'var(--ink)'}` : ''}"><span>${d}</span>${short ? `<em>${short}</em>` : ''}</button>`; }
     const spendDays = Object.keys(daily).length, big = Object.entries(daily).sort((a, b) => b[1] - a[1])[0];
     const elapsed = v.month === E.monthStart(tdy) ? E.parse(tdy).d : (v.month < E.monthStart(tdy) ? days : 0);
     return `${topbar()}<div style="display:flex;justify-content:space-between;align-items:center"><h1>Insights</h1>${monthPicker()}</div>
@@ -175,7 +176,7 @@
       <h2>Last 6 months</h2>
       <div class="card"><div class="bars">${bars}</div><div class="keyline"><span><i style="background:var(--good)"></i>Income</span><span><i style="background:var(--accent)"></i>Spent</span></div></div>
       <h2>Spending by day <span style="text-transform:none;letter-spacing:0;font-weight:600">${spendDays} spending ${spendDays === 1 ? 'day' : 'days'}</span></h2>
-      <div class="card"><div class="cal">${cal}</div></div>`;
+      <div class="card"><div class="cal">${cal}</div><p class="note" style="margin:0 14px 12px">Darker = more spent. Tap a day to see what you bought.</p></div>`;
   }
 
   // PLAN
@@ -228,8 +229,9 @@
   addEventListener('resize', fitViewport); fitViewport();
   function openSheet(html, onMount) {
     fitViewport();
-    layer.innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sbody">${html}</div></div></div>`;
+    layer.innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sheettop"><div class="grab"></div><button class="xbtn" aria-label="Close">✕</button></div><div class="sbody">${html}</div></div></div>`;
     const scrim = layer.firstChild, sheet = scrim.firstChild, body = sheet.querySelector('.sbody');
+    sheet.querySelector('.xbtn').onclick = closeSheet;
     const head = body.querySelector(':scope > .sheethead'), foot = body.querySelector(':scope > .sticky');
     if (head) sheet.insertBefore(head, body);
     if (foot) sheet.appendChild(foot);
@@ -240,7 +242,7 @@
 
   // quick add / edit: keypad first, then a category tile
   function entrySheet(e, kind0) {
-    const isNew = !e; const isBillName = n => state.bills.some(b => b.name.toLowerCase() === String(n || '').toLowerCase());
+    const isNew = !e || !!e._new; if (e && e._new) { e = { ...e }; delete e._new; } const isBillName = n => state.bills.some(b => b.name.toLowerCase() === String(n || '').toLowerCase());
     e = e || { id: uid(), date: todayISO(), what: '', category: '', amount: null };
     let kind = kind0 || (!isNew && !e.category && isBillName(e.what) ? 'bill' : (state.categories.find(c => c.name === e.category) || {}).type === 'Income' ? 'income' : 'expense');
     let amt = e.amount == null ? '' : String(Math.abs(e.amount)), pick = kind === 'bill' ? e.what : e.category, date = e.date;
@@ -390,11 +392,13 @@
       <h2>Install</h2>
       <p class="note">${standalone ? '✓ Installed on your Home Screen.' : ios ? 'In Safari, tap <b>Share</b> then <b>Add to Home Screen</b>. Please do: iPhone keeps an app\'s data safe only when it\'s on the Home Screen.' : 'Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.'}</p>
       <h2>Start over</h2>
-      <button class="btn" data-s="demo">Load the sample household</button>
+      <button class="btn" data-s="demo">${SAMPLE_FULL ? 'Load the sample household' : 'Use suggested budgets'}</button>
       <button class="btn danger" data-s="fresh">Clear everything</button>
-      <p class="note" style="text-align:center;margin-top:16px">Pocket Budget by LayerGry<b style="color:var(--gold)">ph</b> · works offline · one-time purchase<br>A budgeting tool, not financial advice.</p>`, sh => {
+      <p class="note" style="text-align:center;margin-top:16px">Pocket Budget by LayerGry<b style="color:var(--gold)">ph</b> · works offline · one-time purchase<br>A budgeting tool, not financial advice.</p>
+      <div class="sticky"><button class="btn primary" data-s="done">Done</button></div>`, sh => {
       sh.onclick = async ev => {
         const b = ev.target.closest('[data-s],[data-th]'); if (!b) return;
+        if (b.dataset.s === 'done') return closeSheet();
         if (b.dataset.th) { state.settings.theme = b.dataset.th; await S.save(state); applyTheme(); sh.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x === b)); return render(); }
         const s = b.dataset.s;
         if (s === 'backup') return doBackup();
@@ -406,19 +410,35 @@
     });
   }
 
+  function daySheet(d) {
+    const v = E.monthView(state, E.monthStart(d), todayISO());
+    const items = v.entries.filter(e => e.date === d).sort((a, b) => (b.type === 'Spend') - (a.type === 'Spend') || b.amount - a.amount);
+    const spent = items.filter(e => e.type === 'Spend').reduce((t, e) => t + e.amount, 0), inc = items.filter(e => e.type === 'Income').reduce((t, e) => t + e.amount, 0);
+    openSheet(`<h3>${esc(dayName(d))}</h3>
+      <div class="hero" style="margin:0 0 12px;padding:14px 16px"><div class="trio" style="border:0;margin:0;padding:0;grid-template-columns:1fr 1fr">
+        <div><div class="k">Spent</div><div class="v num">${money(spent, true)}</div></div><div><div class="k">Came in</div><div class="v num">${money(inc, true)}</div></div></div></div>
+      <div class="card">${items.map(entryRow).join('') || '<div class="empty">Nothing logged on this day.</div>'}</div>
+      <div class="sticky"><button class="btn primary" data-day-add="${d}">＋ Add for this day</button></div>`, sh => {
+      sh.addEventListener('click', ev => {
+        const r = ev.target.closest('[data-act=edit]'); if (r) { const e = state.log.find(x => x.id === r.dataset.id); return entrySheet(e); }
+        const a = ev.target.closest('[data-day-add]'); if (a) return entrySheet({ id: uid(), date: a.dataset.dayAdd, what: '', category: '', amount: null, _new: true });
+      });
+    });
+  }
+
   // ---------- onboarding ----------
   function onboarding() {
     const slides = [
       ['💸', 'Know what\'s left to spend', 'Log a purchase in two taps. Pocket Budget keeps your bills back and tells you what you can really spend, today and this month.'],
       ['🔒', 'Private by design', 'No account. No bank login. No subscription. Your budget stays on this phone and works offline. Back it up to a file anytime.'],
-      ['🚀', 'Ready when you are', 'Start with your own numbers, or explore with a sample household first.']];
+      ['🚀', 'Ready when you are', SAMPLE_FULL ? 'Start with your own numbers, or explore with a sample household first.' : 'Start from scratch, or with suggested monthly budgets you can change.']];
     let i = 0;
     const el = document.createElement('div'); el.className = 'onb';
     const draw = () => { const [art, h, p] = slides[i];
       el.innerHTML = `<div class="brand" style="justify-content:center">${logo}<span>POCKET <b>BUDGET</b></span></div>
         <div class="art"><div><div style="font-size:72px" class="pop">${art}</div><h1>${h}</h1><p>${p}</p></div></div>
         <div class="dots">${slides.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-        ${i < 2 ? '<button class="btn primary" data-o="next">Continue</button>' : '<button class="btn primary" data-o="fresh">Start my budget</button><button class="btn" data-o="demo">Explore the sample first</button>'}`; };
+        ${i < 2 ? '<button class="btn primary" data-o="next">Continue</button>' : '<button class="btn primary" data-o="fresh">Start my budget</button><button class="btn" data-o="demo">' + (SAMPLE_FULL ? 'Explore the sample first' : 'Start with suggested budgets') + '</button>'}`; };
     el.onclick = async ev => { const b = ev.target.closest('[data-o]'); if (!b) return;
       if (b.dataset.o === 'next') { i++; return draw(); }
       state = b.dataset.o === 'demo' ? demoState() : starterState(); state.settings.onboarded = true; await S.save(state); el.remove(); tab = b.dataset.o === 'demo' ? 'home' : 'plan'; planSeg = 'budgets'; render();
@@ -427,7 +447,18 @@
   }
 
   // ---------- data actions ----------
+  // RELEASE SWITCH (owner, 2026-11-29): the full sample household (purchases, bills, goals, history) is for OUR testing only.
+  // Before selling, set SAMPLE_FULL = false: the sample then loads only preset budget limits for each category.
+  const SAMPLE_FULL = true;
   function demoState() {
+    if (!SAMPLE_FULL) {
+      const s = starterState(), budgets = Object.fromEntries(window.PB_DEMO.categories.map(c => [c.name, c.budget]));
+      s.categories.forEach(c => { if (c.type !== 'Income' && budgets[c.name] != null) c.budget = budgets[c.name]; });
+      const have = new Set(s.categories.map(c => c.name));
+      window.PB_DEMO.categories.filter(c => c.type !== 'Income' && !have.has(c.name) && c.budget).forEach((c, i) =>
+        s.categories.push({ id: uid(), name: c.name, type: 'Spend', budget: c.budget, emoji: guessEmoji(c.name), color: COLORS[(i + 3) % COLORS.length] }));
+      return s;
+    }
     const d = JSON.parse(JSON.stringify(window.PB_DEMO)), t = E.parse(todayISO()), shift = (t.y * 12 + t.m) - (2026 * 12 + 11);
     d.log.forEach(e => { const p = E.parse(e.date); if (!p) return; const k = p.y * 12 + p.m - 1 + shift, y = Math.floor(k / 12), m = k % 12 + 1; e.date = E.iso(y, m, Math.min(p.d, E.daysIn(y, m))); });
     // five earlier months of history so Insights has trends to show (same household, amounts varied a little)
@@ -494,7 +525,7 @@
     if (act === 'fund') { ev.stopPropagation(); return fundSheet(state.goals.find(x => x.id === el.dataset.id)); }
     if (act === 'backup') return doBackup();
     if (act === 'ics') return S.download(billsIcs(), 'pocket-budget-bills.ics');
-    if (act === 'day') { tab = 'activity'; query = ''; filter = 'all'; window.scrollTo(0, 0); return render(); }
+    if (act === 'day') return daySheet(el.dataset.d);
   }, true);
   document.addEventListener('input', ev => { if (ev.target.dataset.act === 'search') { query = ev.target.value; const pos = ev.target.selectionStart; render(); const s = $('.search'); s.focus(); s.setSelectionRange(pos, pos); } });
   $('#fab').onclick = ev => { ev.stopPropagation(); entrySheet(null); };

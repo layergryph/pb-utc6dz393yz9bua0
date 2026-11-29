@@ -117,7 +117,9 @@ h2 a,h2 button{font-size:13px;letter-spacing:0;text-transform:none;color:var(--a
 .keyline{display:flex;gap:14px;font-size:12px;color:var(--sub);padding:0 16px 14px} .keyline i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:14px}
 .cal .h{font-size:11px;font-weight:700;color:var(--mute);text-align:center}
-.cal .c{aspect-ratio:1;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--soft);color:var(--sub);cursor:pointer}
+.cal .c{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;font-weight:600;background:var(--soft);color:var(--sub);cursor:pointer;line-height:1.05;padding:0}
+.cal .c em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:-.02em;opacity:.95}
+.cal .c:active{transform:scale(.94)}
 .cal .c.today{outline:2px solid var(--ink);outline-offset:-2px}
 .cal .c.blank{background:none;cursor:default}
 .goal .prog{height:8px}
@@ -134,6 +136,8 @@ nav button.tab svg{width:24px;height:24px} nav button.tab.on{color:var(--ink)}
 .scrim{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);background:rgba(10,15,28,.42);z-index:10;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
 .sheet{background:var(--bg1);width:100%;max-width:560px;border-radius:26px 26px 0 0;display:flex;flex-direction:column;max-height:calc(var(--vvh,100vh) - var(--safe-t) - 8px);overflow:hidden;animation:up .24s cubic-bezier(.2,.8,.2,1)}
 .grab{flex:none}
+.sheettop{position:relative;flex:none;height:30px}
+.xbtn{position:absolute;right:12px;top:6px;width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--sub);font-size:15px;font-weight:700;display:grid;place-items:center;z-index:2}
 .sbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 18px 12px}
 .grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:10px auto 8px}
 .sheet h3{font-size:20px;font-weight:700;margin:2px 0 10px}
