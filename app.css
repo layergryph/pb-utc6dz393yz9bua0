@@ -98,3 +98,13 @@
 .look{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);border:2px solid transparent;text-align:left}
 .look.on{border-color:var(--accent)} .look b{font-size:14px} .look small{font-size:11px;color:var(--sub);line-height:1.2}
 .lookdots{display:flex;margin-bottom:6px} .lookdots i{width:18px;height:18px;border-radius:50%;margin-right:-5px;box-shadow:0 0 0 2px var(--card)}
+/* month runway (hero) */
+.runway{display:flex;align-items:flex-end;gap:2px;height:54px;margin:16px 0 6px}
+.runway i{flex:1;min-width:0;border-radius:3px 3px 1px 1px;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.runway i.gone{background:var(--rw-gone,color-mix(in srgb,var(--sub) 45%,transparent))}
+.runway i.gone.over{background:var(--rw-over,var(--bad))}
+.runway i.ahead{background:var(--rw-ahead,var(--sav))}
+.runway i.now{box-shadow:0 0 0 2px var(--rw-now,var(--ink));border-radius:3px}
+.rwkey{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.02em}
+.rwkey i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
+.rwkey .ko{background:var(--rw-over,var(--bad))} .rwkey .kg{background:var(--rw-gone,color-mix(in srgb,var(--sub) 45%,transparent))} .rwkey .ka{background:var(--rw-ahead,var(--sav))}

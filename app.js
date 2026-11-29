@@ -26,8 +26,8 @@
   // the looks this app ships (themes/<key>.css); app.json "themes" decides which are included and the default
   const LOOKS = {
     studio: { name: 'Studio', sub: 'Cream & terracotta', dots: ['#FBFAF7', '#B5654A', '#141B2D'] },
-    evergreen: { name: 'Evergreen', sub: 'Forest, rust & plum', dots: ['#1B2622', '#B4532F', '#7A3558'] },
-    aurora: { name: 'Aurora', sub: 'Violet glow', dots: ['#6A4DF4', '#18A999', '#FF7A59'] },
+    ledger: { name: 'Ledger', sub: 'Printed account book', dots: ['#F3EEE1', '#1F3A2E', '#B04A26'] },
+    riso: { name: 'Riso', sub: 'Two-ink print', dots: ['#F5F0E6', '#2E4BD1', '#FF5C9A'] },
   };
   let calDay = null, chartMonth = null, state = null, meta = {}, tab = 'home', month = E.monthStart(todayISO()), query = '', filter = 'all', planSeg = 'budgets';
 
@@ -99,7 +99,7 @@
         <div class="k">Left to spend</div>
         <div class="big num ${leftToSpend < 0 ? 'neg' : ''}" data-count="${leftToSpend}">${money(leftToSpend)}</div>
         <div class="line">${line}</div>${status}
-        <svg class="ring" viewBox="0 0 84 84" aria-label="${Math.round(pct * 100)}% of budget used"><circle class="track" cx="42" cy="42" r="34"/><circle class="val" cx="42" cy="42" r="34" stroke-dasharray="${(pct * C).toFixed(1)} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="42">${Math.round(pct * 100)}%</text></svg>
+        ${runway(v)}
         <div class="trio"><div><div class="k">Income</div><div class="v num">${money(v.income)}</div></div><div><div class="k">Spent</div><div class="v num">${money(v.spent)}</div></div><div><div class="k">Bills still due</div><div class="v num">${money(v.unpaidDue)}</div></div></div>
       </div>
       <h2>Bills this month <button data-act="go" data-tab="plan" data-seg="bills">${v.billsSummary.due ? `${money(v.billsSummary.paid)} of ${money(v.billsSummary.due)} paid` : 'Add bills'}</button></h2>
@@ -109,6 +109,26 @@
       ${goalsCard()}
       <h2>Recent <button data-act="go" data-tab="activity">See all</button></h2>
       <div class="card">${recent.map(entryRow).join('') || '<div class="empty">Nothing yet this month. Tap ＋ to add your first expense.</div>'}</div>`;
+  }
+  // The month runway (LayerGryph's own hero, 2026-11-29 novelty check): one block per day of the month.
+  // Days gone show what was spent (red when a day went past the daily pace); days ahead each hold their share of
+  // what's left, so "about $X a day" is something you can see, and the blocks shrink when you overspend.
+  function runway(v) {
+    const p = E.parse(v.month), days = E.daysIn(p.y, p.m), tdy = todayISO(), cur = E.monthStart(tdy);
+    const daily = {}; v.entries.filter(e => e.type === 'Spend' && e.date && E.monthStart(e.date) === v.month).forEach(e => { daily[e.date] = (daily[e.date] || 0) + e.amount; });
+    const pace = v.budget > 0 ? v.budget / days : 0, ahead = v.safePerDay == null ? 0 : v.safePerDay;
+    const future = v.month > cur, past = v.month < cur, share = future ? pace : ahead;
+    const scale = Math.max(pace * 2, share, ...Object.values(daily), 1), h = x => Math.max(6, Math.min(100, Math.sqrt(x / scale) * 100)).toFixed(0);   // sqrt: a rent day doesn't flatten the rest
+    let cells = '', spentDays = 0;
+    for (let d = 1; d <= days; d++) {
+      const iso = E.iso(p.y, p.m, d), gone = past || (!future && iso < tdy), amt = daily[iso] || 0;
+      if (gone) { spentDays++; const over = pace > 0 && amt > pace;
+        cells += `<i class="gone ${over ? 'over' : ''}" style="height:${h(amt)}%" title="${shortDate(iso)}: ${money(amt)}"></i>`; }
+      else cells += `<i class="ahead ${iso === tdy ? 'now' : ''}" style="height:${h(share)}%" title="${shortDate(iso)}: ${money(share)}"></i>`;
+    }
+    const label = past ? 'Month closed' : future ? `${money(pace)} a day if spent evenly` : ahead > 0 ? `${days - spentDays} ${days - spentDays === 1 ? 'day' : 'days'} ahead · ${money(ahead)} each` : 'Nothing left for the days ahead';
+    return `<div class="runway" role="img" aria-label="Month runway: ${esc(label)}">${cells}</div>
+      <div class="rwkey"><span>${MON[p.m - 1].slice(0, 3)} 1</span><span><i class="kg"></i>spent <i class="ko"></i>over pace <i class="ka"></i>ahead</span><span>${MON[p.m - 1].slice(0, 3)} ${days}</span></div>`;
   }
   function goalsCard() {
     const G = window.PBGoals, t = todayISO();
@@ -667,7 +687,7 @@
   // ---------- build check ----------
   // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
   // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
-  const APP_BUILD = '13';   // stamped by _shell/tools/build.js
+  const APP_BUILD = '14';   // stamped by _shell/tools/build.js
   if (!LG.buildCheck(APP_BUILD)) return;
 
   // ---------- start ----------
