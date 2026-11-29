@@ -23,7 +23,7 @@
   const catOf = name => name === 'Bills' ? { name: 'Bills', emoji: '🧾', color: '#6C7A96' } : (state.categories.find(c => c.name === name) || { name, emoji: '⚠️', color: '#C2412D' });
   const icon = (c, size) => `<span class="ico" style="background:${c.color}22;${size ? `width:${size}px;height:${size}px` : ''}">${esc(c.emoji || '•')}</span>`;
 
-  let state = null, meta = {}, tab = 'home', month = E.monthStart(todayISO()), query = '', filter = 'all', planSeg = 'budgets';
+  let chartMonth = null, state = null, meta = {}, tab = 'home', month = E.monthStart(todayISO()), query = '', filter = 'all', planSeg = 'budgets';
 
   // ---------- theme ----------
   function applyTheme() {
@@ -36,7 +36,7 @@
   // ---------- data ----------
   function upgrade(s) {     // older saves: add emoji / colours / goals / settings
     s.settings = { theme: 'auto', onboarded: true, ...(s.settings || {}) };
-    s.goals = s.goals || [];
+    s.goals = (s.goals || []).map(g => window.PBGoals.upgradeGoal(g, todayISO()));
     s.categories.forEach((c, i) => { if (!c.emoji) c.emoji = guessEmoji(c.name); if (!c.color) c.color = COLORS[i % COLORS.length]; });
     s.version = 2; return s;
   }
@@ -156,8 +156,21 @@
     const arcs = slices.map(c => { const len = c.spent / total * C, s = `<circle cx="66" cy="66" r="46" stroke="${c.cat.color}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 66 66)"/>`; off += len; return s; }).join('');
     const legend = slices.slice(0, 6).map(c => `<div><i style="background:${c.cat.color}"></i><span>${esc(c.name)}</span><b class="num">${money(c.spent)}</b></div>`).join('');
     const months = Array.from({ length: 6 }, (_, i) => addMonths(v.month, i - 5)).map(m => ({ m, v: E.monthView(state, m, todayISO()) }));
-    const mx = Math.max(1, ...months.map(x => Math.max(x.v.income, x.v.spent)));
-    const bars = months.map(x => `<div class="col"><div class="pair"><i style="height:${(x.v.income / mx * 100).toFixed(1)}%;background:var(--good)"></i><i style="height:${(x.v.spent / mx * 100).toFixed(1)}%;background:var(--accent)"></i></div><div class="lab">${MON[E.parse(x.m).m - 1].slice(0, 3)}</div></div>`).join('');
+    // Saved = income minus everyday spending. Money moved into a savings category counts as saved, not spent.
+    const isSav = n => /saving/i.test(n);
+    months.forEach(x => { const intoSav = x.v.categories.filter(c => isSav(c.name)).reduce((t, c) => t + c.spent, 0);
+      x.inc = x.v.income; x.out = x.v.spent - intoSav; x.saved = x.inc - x.out; });
+    const top = Math.max(1, ...months.map(x => Math.max(x.inc, x.out, x.saved)));
+    const step = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000].find(st => top / st <= 4) || 100000, mx = Math.ceil(top / step) * step;
+    const compact = n => (n < 0 ? '-' : '') + (Math.abs(n) >= 1000 ? '$' + (Math.abs(n) / 1000).toFixed(Math.abs(n) >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : '$' + Math.round(Math.abs(n)));
+    const sel = months.find(x => x.m === chartMonth) || months[months.length - 1];
+    const h = n => Math.max(0, n) / mx * 100;
+    const grid = Array.from({ length: Math.round(mx / step) + 1 }, (_, k) => `<div class="gl" style="bottom:${(k * step / mx * 100).toFixed(1)}%"><span>${compact(k * step)}</span></div>`).join('');
+    const bars = months.map(x => `<button class="col ${x === sel ? 'sel' : ''}" data-act="chartm" data-m="${x.m}" aria-label="${monthLabel(x.m)}: income ${money(x.inc)}, spent ${money(x.out)}, saved ${money(x.saved)}">
+      <div class="pair"><i style="height:${h(x.inc).toFixed(1)}%;background:var(--good)"></i><i style="height:${h(x.out).toFixed(1)}%;background:var(--accent)"></i><i style="height:${h(x.saved).toFixed(1)}%;background:var(--sav)"></i></div>
+      <div class="lab">${MON[E.parse(x.m).m - 1].slice(0, 3)}</div></button>`).join('');
+    const withData = months.filter(x => x.inc || x.out), avgSaved = withData.length ? withData.reduce((t, x) => t + x.saved, 0) / withData.length : 0;
+    const rate = sel.inc > 0 ? Math.round(sel.saved / sel.inc * 100) : null;
     // calendar heatmap of daily spending
     const p = E.parse(v.month), days = E.daysIn(p.y, p.m), first = new Date(Date.UTC(p.y, p.m - 1, 1)).getUTCDay();
     const daily = {}; v.entries.filter(e => e.type === 'Spend' && e.date && E.monthStart(e.date) === v.month).forEach(e => { daily[e.date] = (daily[e.date] || 0) + e.amount; });
@@ -174,7 +187,15 @@
       <h2>Where it went</h2>
       <div class="card">${total ? `<div class="donut"><svg viewBox="0 0 132 132">${arcs}<text x="66" y="60" text-anchor="middle" style="font:700 17px var(--font);fill:var(--ink)">${money(total)}</text><text x="66" y="80" text-anchor="middle" style="font:600 11px var(--font);fill:var(--sub)">spent</text></svg><div class="legend">${legend}</div></div>` : '<div class="empty">No spending this month yet.</div>'}</div>
       <h2>Last 6 months</h2>
-      <div class="card"><div class="bars">${bars}</div><div class="keyline"><span><i style="background:var(--good)"></i>Income</span><span><i style="background:var(--accent)"></i>Spent</span></div></div>
+      <div class="card">
+        <div class="mfig"><div class="mname">${monthLabel(sel.m)}</div>
+          <div class="figs"><div><i style="background:var(--good)"></i><span>Income</span><b class="num">${money(sel.inc)}</b></div>
+          <div><i style="background:var(--accent)"></i><span>Spent</span><b class="num">${money(sel.out)}</b></div>
+          <div><i style="background:var(--sav)"></i><span>Saved</span><b class="num" style="${sel.saved < 0 ? 'color:var(--bad)' : ''}">${money(sel.saved)}</b></div></div>
+          <div class="s">${rate === null ? 'No income logged this month.' : sel.saved < 0 ? 'Spent more than came in.' : `You kept ${rate}% of what came in.`} Tap a month to compare.</div></div>
+        <div class="chart"><div class="grid">${grid}</div><div class="bars">${bars}</div></div>
+        <div class="keyline"><span><i style="background:var(--good)"></i>Income</span><span><i style="background:var(--accent)"></i>Spent</span><span><i style="background:var(--sav)"></i>Saved</span><span style="margin-left:auto">Avg saved <b class="num">${compact(avgSaved)}</b>/mo</span></div>
+        <p class="note" style="margin:0 16px 14px">Money moved into Savings counts as saved, not spent.</p></div>
       <h2>Spending by day <span style="text-transform:none;letter-spacing:0;font-weight:600">${spendDays} spending ${spendDays === 1 ? 'day' : 'days'}</span></h2>
       <div class="card"><div class="cal">${cal}</div><p class="note" style="margin:0 14px 12px">Darker = more spent. Tap a day to see what you bought.</p></div>`;
   }
@@ -198,17 +219,20 @@
         <div class="card">${rows}<div class="row tap" data-act="bill" data-id="" style="justify-content:center;color:var(--accent);font-weight:700">＋ Add a bill</div></div>
         ${state.bills.length ? '<button class="btn" data-act="ics">📅 Add bill reminders to my calendar</button><p class="note">Saves a calendar file with every bill repeating on its due date and a reminder the day before. Open it to add the reminders to your phone\'s calendar.</p>' : ''}`;
     } else {
+      const t = todayISO(), G = window.PBGoals;
       const rows = state.goals.map(g => {
-        const pct = g.target > 0 ? Math.min(100, g.saved / g.target * 100) : 0, rem = Math.max(0, g.target - g.saved);
-        const months = g.date ? Math.max(1, (E.parse(g.date).y - E.parse(todayISO()).y) * 12 + E.parse(g.date).m - E.parse(todayISO()).m) : 0;
+        const st = G.status(g, t), need = G.monthlyNeeded(g, t), pct = g.target > 0 ? Math.min(100, st.balance / g.target * 100) : 0;
+        const rateTag = g.apy ? `<span class="pill due" style="padding:2px 8px;font-size:11px">${g.kind === 'invest' ? '~' : ''}${+g.apy}% ${g.kind === 'invest' ? 'growth est.' : 'APY'}</span>` : '';
+        const line = need.reached ? '🎉 Reached!' : need.perMonth != null ? `${money(need.perMonth)}/mo to reach it by ${shortDate(g.date)}` : `${money(need.left)} to go`;
         return `<div class="row tap goal" data-act="goal" data-id="${g.id}"><span class="ico" style="background:var(--good-bg)">${esc(g.emoji || '⭐')}</span><div class="main">
-          <div style="display:flex;justify-content:space-between;gap:8px"><span class="t">${esc(g.name)}</span><span class="lft num">${money(g.saved)} / ${money(g.target)}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="t">${esc(g.name)}</span><span class="lft num">${money(st.balance)} / ${money(g.target)}</span></div>
           <div class="prog"><i style="width:${pct.toFixed(1)}%;background:var(--good)"></i></div>
-          <div class="s">${rem === 0 ? '🎉 Reached!' : g.date ? `${money(rem / months)}/mo to reach it by ${shortDate(g.date)}` : `${money(rem)} to go`}</div></div>
-          ${rem > 0 ? `<button class="pay" data-act="fund" data-id="${g.id}">＋ Add</button>` : ''}</div>`;
+          <div class="s" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px">${rateTag}${st.interest > 0 ? `<span style="color:var(--good);font-weight:700">+${money(st.interest, true)} interest</span>` : ''}<span>${line}</span></div></div>
+          ${need.reached ? '' : `<button class="pay" data-act="fund" data-id="${g.id}">＋ Add</button>`}</div>`;
       }).join('');
-      body = `<p class="sub">Save toward something: an emergency fund, a trip, a car. Each goal shows how much to put away each month.</p>
-        <div class="card">${rows || '<div class="empty">No goals yet.</div>'}<div class="row tap" data-act="goal" data-id="" style="justify-content:center;color:var(--accent);font-weight:700">＋ Add a goal</div></div>`;
+      body = `<p class="sub">Save toward something: an emergency fund, a trip, a car. Add your account's interest rate (APY) and the goal grows like your real balance.</p>
+        <div class="card">${rows || '<div class="empty">No goals yet.</div>'}<div class="row tap" data-act="goal" data-id="" style="justify-content:center;color:var(--accent);font-weight:700">＋ Add a goal</div></div>
+        ${state.goals.some(g => g.apy) ? '<p class="note">Interest is an estimate from your APY, compounded daily. Banks round and post interest their own way, so tap a goal and use <b>Match my balance</b> whenever you check your account.</p>' : ''}`;
     }
     return `${topbar()}<h1>Plan</h1>${seg}${body}`;
   }
@@ -341,43 +365,69 @@
     });
   }
 
+  const INVEST_NOTE = 'Investments rise and fall. This only estimates steady growth so the goal moves; it is not a forecast. Match your balance from each statement.', SAV_NOTE = 'Use the APY your bank shows for this account. If it changes, update it here.';
   function goalSheet(g) {
-    const isNew = !g; g = g || { id: uid(), name: '', emoji: '⭐', target: null, saved: 0, date: '' };
-    let emoji = g.emoji;
-    openSheet(`<h3>${isNew ? 'New goal' : 'Edit goal'}</h3>
+    const G = window.PBGoals, t = todayISO(), isNew = !g;
+    g = g || { id: uid(), name: '', emoji: '⭐', target: null, date: '', apy: 0, kind: 'savings', entries: [] };
+    let emoji = g.emoji, kind = g.kind || 'savings';
+    const st = isNew ? null : G.status(g, t);
+    const hist = isNew ? '' : (g.entries || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 8).map(e =>
+      `<div class="row" style="min-height:44px"><div class="main"><div class="t" style="font-size:14px">${e.type === 'set' ? 'Matched to bank balance' : e.type === 'withdraw' ? 'Took out' : 'Added'}</div><div class="s">${shortDate(e.date)}</div></div><span class="amt num" style="${e.type === 'withdraw' ? 'color:var(--bad)' : ''}">${e.type === 'withdraw' ? '-' : e.type === 'set' ? '= ' : '+'}${money(e.amount, true)}</span></div>`).join('');
+    const rateLabel = () => kind === 'invest' ? 'Expected yearly growth % (estimate)' : 'Interest rate (APY %)';
+    openSheet(`<h3>${isNew ? 'New goal' : esc(g.emoji + ' ' + g.name)}</h3>
+      ${st ? `<div class="hero" style="margin:0 0 6px;padding:14px 16px"><div class="k">${g.apy ? 'Estimated balance today' : 'Saved'}</div><div class="big num" style="font-size:34px">${money(st.balance, true)}</div>
+        <div class="line">${st.interest > 0 ? `includes <b style="color:var(--good)">${money(st.interest, true)}</b> interest${st.matched ? ' since you matched it on ' + shortDate(st.matched) : ''}` : 'No interest yet'}</div></div>
+        <div class="twocol"><button class="btn" id="g-match" style="margin:6px 0">🏦 Match my balance</button><button class="btn" id="g-out" style="margin:6px 0">Take money out</button></div>` : ''}
       <div class="field"><label>Goal</label><input id="g-name" type="text" value="${esc(g.name)}" placeholder="e.g. Emergency fund"></div>
       <div class="twocol"><div class="field"><label>Target</label><input id="g-t" type="text" inputmode="decimal" value="${g.target == null ? '' : g.target}" placeholder="$0"></div>
-      <div class="field"><label>Saved so far</label><input id="g-s" type="text" inputmode="decimal" value="${g.saved || ''}" placeholder="$0"></div></div>
-      <div class="field"><label>By (optional)</label><input id="g-d" type="date" value="${esc(g.date)}"></div>
-      <div class="field"><label>Icon</label><div class="emojis">${['⭐', '🛟', '✈️', '🚗', '🏠', '🎓', '💍', '🎁', '🐷', '🏖️', '👶', '💻'].map(x => `<button class="emo ${x === emoji ? 'on' : ''}" data-e="${x}">${x}</button>`).join('')}</div></div>
+      ${isNew ? '<div class="field"><label>Saved so far</label><input id="g-s" type="text" inputmode="decimal" placeholder="$0"></div>' : `<div class="field"><label>By (optional)</label><input id="g-d" type="date" value="${esc(g.date)}"></div>`}</div>
+      ${isNew ? '<div class="field"><label>By (optional)</label><input id="g-d" type="date" value=""></div>' : ''}
+      <div class="field"><label>Where is this money?</label><div class="seg" style="margin:0">${[['savings', '🏦 Savings account'], ['invest', '📈 Investing / retirement']].map(([k, l]) => `<button data-kind="${k}" class="${kind === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="field"><label id="g-rl">${rateLabel()}</label><input id="g-apy" type="text" inputmode="decimal" value="${g.apy ? g.apy : ''}" placeholder="e.g. 4.1 (leave blank for none)"></div>
+      <p class="note" id="g-rnote">${kind === 'invest' ? INVEST_NOTE : SAV_NOTE}</p>
+      <div class="field"><label>Icon</label><div class="emojis">${['⭐', '🛟', '✈️', '🚗', '🏠', '🎓', '💍', '🎁', '🐷', '🏖️', '👶', '💻', '📈', '🏦'].map(x => `<button class="emo ${x === emoji ? 'on' : ''}" data-e="${x}">${x}</button>`).join('')}</div></div>
+      ${hist ? `<h2>History</h2><div class="card">${hist}</div>` : ''}
       ${isNew ? '' : '<button class="btn danger" id="g-del">Delete goal</button>'}<div class="sticky"><button class="btn primary" id="g-save">Save</button></div>`, sh => {
       sh.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { emoji = b.dataset.e; sh.querySelectorAll('[data-e]').forEach(x => x.classList.toggle('on', x === b)); });
-      const n = id => parseFloat(sh.querySelector(id).value.replace(/[$,\s]/g, '')) || 0;
+      sh.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; sh.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b));
+        sh.querySelector('#g-rl').textContent = rateLabel(); sh.querySelector('#g-rnote').textContent = kind === 'invest' ? INVEST_NOTE : SAV_NOTE; });
+      const n = id => { const el = sh.querySelector(id); return el ? parseFloat(el.value.replace(/[$,%\s]/g, '')) || 0 : 0; };
       sh.querySelector('#g-save').onclick = () => {
         const name = sh.querySelector('#g-name').value.trim(); if (!name) return sh.querySelector('#g-name').focus();
-        const item = { ...g, name, emoji, target: n('#g-t'), saved: n('#g-s'), date: sh.querySelector('#g-d').value };
+        const apy = Math.min(50, Math.max(0, n('#g-apy')));
+        let entries = g.entries || [];
+        if (isNew && n('#g-s') > 0) entries = [{ id: uid(), date: t, amount: n('#g-s'), type: 'deposit' }];
+        const item = { ...g, name, emoji, kind, apy, target: n('#g-t'), date: sh.querySelector('#g-d').value, entries };
+        delete item.saved;
         closeSheet(); commit({ ...state, goals: isNew ? state.goals.concat(item) : state.goals.map(x => x.id === g.id ? item : x) }, 'Goal saved');
       };
       const del = sh.querySelector('#g-del'); if (del) del.onclick = () => { closeSheet(); commit({ ...state, goals: state.goals.filter(x => x.id !== g.id) }, 'Goal deleted'); };
+      const mb = sh.querySelector('#g-match'); if (mb) mb.onclick = () => amountSheet(g, 'set');
+      const ob = sh.querySelector('#g-out'); if (ob) ob.onclick = () => amountSheet(g, 'withdraw');
     });
   }
-  function fundSheet(g) {
-    const sav = state.categories.find(c => c.type !== 'Income' && /saving/i.test(c.name));
-    openSheet(`<h3>${esc(g.emoji)} Add to ${esc(g.name)}</h3>
-      <div class="field"><label>Amount</label><input id="fa" type="text" inputmode="decimal" placeholder="$0" style="font-size:24px;font-weight:700"></div>
-      ${sav ? `<label class="note" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="flog" checked style="width:20px;height:20px"> Also log it as spending in ${esc(sav.name)}, so it comes out of this month's budget</label>` : ''}
-      <div class="sticky"><button class="btn primary" id="fsave">Add</button></div>`, sh => {
+  function fundSheet(g) { amountSheet(g, 'deposit'); }
+  // add to a goal, take money out, or match it to the real balance the bank shows
+  function amountSheet(g, type) {
+    const sav = state.categories.find(c => c.type !== 'Income' && /saving/i.test(c.name)), st = window.PBGoals.status(g, todayISO());
+    const title = type === 'set' ? 'Match my balance' : type === 'withdraw' ? 'Take money out' : 'Add to ' + g.name;
+    openSheet(`<h3>${esc(g.emoji)} ${esc(title)}</h3>
+      ${type === 'set' ? `<p class="note">Type the balance your bank or account shows right now. The goal jumps to that number and keeps earning interest from there. (The app estimates ${money(st.balance, true)}.)</p>` : ''}
+      <div class="field"><label>${type === 'set' ? 'Balance today' : 'Amount'}</label><input id="fa" type="text" inputmode="decimal" placeholder="$0" style="font-size:24px;font-weight:700"></div>
+      <div class="field"><label>Date</label><input id="fd" type="date" value="${todayISO()}"></div>
+      ${type === 'deposit' && sav ? `<label class="note" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="flog" checked style="width:20px;height:20px"> Also log it in ${esc(sav.name)}, so it counts as saved this month</label>` : ''}
+      <div class="sticky"><button class="btn primary" id="fsave">${type === 'set' ? 'Match balance' : type === 'withdraw' ? 'Take out' : 'Add'}</button></div>`, sh => {
       setTimeout(() => sh.querySelector('#fa').focus(), 200);
       sh.querySelector('#fsave').onclick = () => {
-        const a = parseFloat(sh.querySelector('#fa').value.replace(/[$,\s]/g, '')); if (!isFinite(a) || a <= 0) return sh.querySelector('#fa').focus();
-        const goals = state.goals.map(x => x.id === g.id ? { ...x, saved: Math.round((x.saved + a) * 100) / 100 } : x);
+        const a = parseFloat(sh.querySelector('#fa').value.replace(/[$,\s]/g, '')), d = sh.querySelector('#fd').value || todayISO();
+        if (!isFinite(a) || a < 0 || (a === 0 && type !== 'set')) return sh.querySelector('#fa').focus();
+        const goals = state.goals.map(x => x.id === g.id ? { ...x, entries: (x.entries || []).concat({ id: uid(), date: d, amount: Math.round(a * 100) / 100, type }) } : x);
         const lg = sh.querySelector('#flog');
-        const log = lg && lg.checked ? state.log.concat({ id: uid(), date: todayISO(), what: g.name, category: sav.name, amount: a }) : state.log;
-        closeSheet(); commit({ ...state, goals, log }, `${money(a, true)} added to ${g.name}`);
+        const log = lg && lg.checked ? state.log.concat({ id: uid(), date: d, what: g.name, category: sav.name, amount: a }) : state.log;
+        closeSheet(); commit({ ...state, goals, log }, type === 'set' ? `${g.name} matched to ${money(a, true)}` : type === 'withdraw' ? `${money(a, true)} taken out` : `${money(a, true)} added to ${g.name}`);
       };
     });
   }
-
   function settingsSheet() {
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const th = state.settings.theme;
@@ -473,8 +523,12 @@
     });
     d.log = hist.concat(d.log);
     const s = upgrade({ ...S.blank(), ...d, settings: { ...(state ? state.settings : {}), onboarded: true } });
-    s.goals = [{ id: uid(), name: 'Emergency fund', emoji: '🛟', target: 5000, saved: 1800, date: addMonths(E.monthStart(todayISO()), 12) },
-               { id: uid(), name: 'Summer trip', emoji: '🏖️', target: 1200, saved: 450, date: addMonths(E.monthStart(todayISO()), 7) }];
+    const mAgo = k => addMonths(E.monthStart(todayISO()), -k);
+    s.goals = [
+      { id: uid(), name: 'Emergency fund', emoji: '🛟', target: 5000, date: addMonths(E.monthStart(todayISO()), 12), apy: 4.1, kind: 'savings',
+        entries: [{ id: uid(), date: mAgo(11), amount: 600, type: 'deposit' }].concat([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(k => ({ id: uid(), date: mAgo(k), amount: 100, type: 'deposit' }))) },
+      { id: uid(), name: 'Summer trip', emoji: '🏖️', target: 1200, date: addMonths(E.monthStart(todayISO()), 7), apy: 0, kind: 'savings',
+        entries: [3, 2, 1, 0].map(k => ({ id: uid(), date: mAgo(k), amount: 112.5, type: 'deposit' })) }];
     return s;
   }
   function starterState() {
@@ -511,6 +565,8 @@
     if (act === 'prev' || act === 'next') { month = addMonths(month, act === 'prev' ? -1 : 1); return render(); }
     if (act === 'seg') { planSeg = el.dataset.seg; return render(); }
     if (act === 'filter') { filter = el.dataset.f; return render(); }
+    if (act === 'chartm') { chartMonth = el.dataset.m; return render(); }
+    if (act === 'prev' || act === 'next') chartMonth = null;
     if (act === 'theme') { state.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; await S.save(state); return render(); }
     if (act === 'settings') return settingsSheet();
     if (act === 'pay') {

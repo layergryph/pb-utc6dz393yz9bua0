@@ -17,7 +17,7 @@
 /* LayerGryph app design system (DESIGN.md): the shop banner's SaaS palette */
 :root{
   --bg1:#FBFAF7; --bg2:#F3F0EA; --dot:#E7E2D8; --card:#FFFFFF; --line:#ECE7DE; --ink:#141B2D; --sub:#5A6275; --mute:#8A90A0;
-  --accent:#B5654A; --accent-ink:#FFFFFF; --gold:#B8862F; --soft:#F6EFE8;
+  --accent:#B5654A; --accent-ink:#FFFFFF; --sav:#5B7FDB; --gold:#B8862F; --soft:#F6EFE8;
   --good:#2E7D5B; --good-bg:#E6F2EC; --warn:#B7791F; --warn-bg:#FBF1DE; --bad:#C2412D; --bad-bg:#FBE7E3;
   --glow1:#F2C9A8; --glow2:#CFE3D6; --glow3:#D9E2F2;
   --shadow:0 1px 2px rgba(20,27,45,.05),0 8px 24px rgba(20,27,45,.07); --shadow-lg:0 18px 50px rgba(20,27,45,.18);
@@ -26,7 +26,7 @@
 }
 :root[data-theme="dark"]{
   --bg1:#0A0F1C; --bg2:#121B2F; --dot:#18223A; --card:#151D2E; --line:#243049; --ink:#F5F1E8; --sub:#AEB6C8; --mute:#7C869C;
-  --accent:#E8C48A; --accent-ink:#141B2D; --gold:#E8C48A; --soft:#1C2740;
+  --accent:#E8C48A; --accent-ink:#141B2D; --sav:#7FA2F0; --gold:#E8C48A; --soft:#1C2740;
   --good:#5BC79A; --good-bg:#15302A; --warn:#E8B860; --warn-bg:#33291A; --bad:#F07A66; --bad-bg:#3A1E1E;
   --glow1:#C9974F; --glow2:#2E6F73; --glow3:#3A3F8F; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark;
 }
@@ -109,12 +109,23 @@ h2 a,h2 button{font-size:13px;letter-spacing:0;text-transform:none;color:var(--a
 .donut svg{width:132px;height:132px;flex:none} .donut circle{fill:none;stroke-width:16}
 .legend{flex:1;min-width:0;font-size:13px} .legend div{display:flex;align-items:center;gap:7px;margin:4px 0}
 .legend i{width:10px;height:10px;border-radius:3px;flex:none} .legend span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding:16px 16px 6px}
-.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
-.bars .pair{display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center}
-.bars .pair i{width:42%;border-radius:6px 6px 2px 2px;display:block;transition:height .7s cubic-bezier(.2,.8,.2,1)}
+.chart{position:relative;height:178px;margin:6px 14px 0 50px}
+.grid{position:absolute;inset:0 0 22px 0}
+.gl{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.gl span{position:absolute;right:calc(100% + 6px);top:-7px;font-size:10px;font-weight:600;color:var(--mute);white-space:nowrap}
+.bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:6px}
+.bars .col.sel{background:var(--soft);border-radius:10px}
+.mfig{padding:14px 16px 4px}
+.mname{font-weight:700;font-size:15px;margin-bottom:8px}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.figs div{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--sub)}
+.figs i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.figs b{font-size:18px;color:var(--ink);letter-spacing:-.02em}
+.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;padding:4px 0 0}
+.bars .pair{display:flex;gap:2px;align-items:flex-end;flex:1;width:100%;justify-content:center;min-height:0}
+.bars .pair i{width:28%;border-radius:6px 6px 2px 2px;display:block;transition:height .7s cubic-bezier(.2,.8,.2,1)}
 .bars .lab{font-size:11px;font-weight:700;color:var(--sub)}
-.keyline{display:flex;gap:14px;font-size:12px;color:var(--sub);padding:0 16px 14px} .keyline i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.keyline{display:flex;gap:12px;font-size:12px;color:var(--sub);padding:10px 16px 6px;flex-wrap:wrap} .keyline i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:14px}
 .cal .h{font-size:11px;font-weight:700;color:var(--mute);text-align:center}
 .cal .c{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;font-weight:600;background:var(--soft);color:var(--sub);cursor:pointer;line-height:1.05;padding:0}
@@ -191,6 +202,7 @@ nav button.tab svg{width:24px;height:24px} nav button.tab.on{color:var(--ink)}
 </nav>
 <div id="layer"></div>
 <script src="engine.js"></script>
+<script src="goals.js"></script>
 <script src="store.js"></script>
 <script src="demo-data.js"></script>
 <script src="app.js"></script>
