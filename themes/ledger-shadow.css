@@ -1,0 +1,65 @@
+/* Ledger + Shadow (build 20, owner wanted to compare): the original Ledger, plus the two-tone stepped shadow carried over from the Bold notes (forest then rust ink, like two print passes), outlined cards and taps that press flat. Base rules are a copy of ledger.css; keep them in step. */
+/* Theme "Ledger": a printed account book. Flat two-ink colour (forest + rust) on paper, hairline rules, serif
+ * tabular figures, no gradients and almost no shadows. Picked after the 2026-11-29 novelty check: no budget app we
+ * found uses serif money figures or a print palette, and it carries LayerGryph's sheet heritage (the Pocket Budget
+ * gallery's forest and rust). See Web Apps\_research\Design novelty check 2026-11-29.md. */
+:root{
+  --bg1:#F3EEE1; --bg2:#ECE5D3; --dot:#E3DBC6; --card:#FBF8EF; --line:#D9CFB8; --ink:#1F3A2E; --sub:#55665C; --mute:#5F6B62;
+  --accent:#B04A26; --accent-ink:#FBF8EF; --sav:#2F6F86; --heat:#9A3A1C; --gold:#85600F; --heat-ink:#FFFFFF; --soft:#ECE5D3;
+  --good:#2D6B48; --good-bg:#E1ECDF; --warn:#8A5A0A; --warn-bg:#F3E8CF; --bad:#B23A22; --bad-bg:#F4DFD6;
+  --glow1:transparent; --glow2:transparent; --glow3:transparent;
+  --shadow:none; --shadow-lg:0 14px 40px rgba(31,58,46,.22);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --hero-bg:#1F3A2E; --hero-ink:#F3EEE1; --hero-sub:#CBD3C6; --hero-rule:#B04A26;
+  --rw-gone:rgba(243,238,225,.34); --rw-over:#E27A55; --rw-ahead:#F3EEE1; --rw-now:#F3EEE1;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg1:#111915; --bg2:#16211C; --dot:#1C2923; --card:#16211C; --line:#2C3B33; --ink:#EDE6D3; --sub:#AAB4AA; --mute:#929D94;
+  --accent:#E39A6E; --accent-ink:#111915; --sav:#7FB8C9; --heat:#E8956F; --heat-ink:#111915; --gold:#D8B46A; --soft:#1E2B25;
+  --good:#86C79C; --good-bg:#1C3328; --warn:#E3B868; --warn-bg:#352C19; --bad:#F08E73; --bad-bg:#3A221C;
+  --shadow:none; --shadow-lg:0 14px 40px rgba(0,0,0,.6);
+  --hero-bg:#EDE6D3; --hero-ink:#1F3A2E; --hero-sub:#3D5247; --hero-rule:#B04A26;
+  --rw-gone:rgba(31,58,46,.32); --rw-over:#B04A26; --rw-ahead:#1F3A2E; --rw-now:#B04A26;
+  color-scheme:dark;
+}
+.bgfx{display:none}
+/* serif figures and display type */
+h1,.sheet h3,.onb h1,.num,.amount,.bill .a,.figs b,.amt{font-family:var(--serif);font-variant-numeric:tabular-nums lining-nums}
+h1{font-size:29px;font-weight:700;letter-spacing:-.01em}
+h2{border-bottom:1px solid var(--line);padding-bottom:6px;letter-spacing:.14em}
+/* flat paper cards with hairline rules */
+.card,.bill,.iconbtn,.month,.search,.key,.cat,.look,.btn{box-shadow:none;border:1px solid var(--line)}
+.card{border-radius:10px} .bill{border-radius:10px} .btn{border-radius:10px} .key{border-radius:10px} .cat{border-radius:10px}
+.row{border-bottom-color:var(--line)}
+.prog{height:4px;border-radius:0} .prog i{border-radius:0}
+/* the hero: a flat forest (dark: cream) block with a rust rule, like a ledger's cover */
+.hero{background:var(--hero-bg);color:var(--hero-ink);border-radius:12px;box-shadow:none;border-top:5px solid var(--hero-rule)}
+.hero .k,.hero .line,.hero .trio .k{color:var(--hero-sub)} .hero .line b,.hero .trio .v{color:var(--hero-ink)}
+.hero .big{font-family:var(--serif);font-weight:700;color:var(--hero-ink);font-size:50px} .hero .big.neg{color:var(--rw-over)}
+.hero .trio{border-top:1px solid color-mix(in srgb,var(--hero-ink) 25%,transparent)}
+.hero .status{background:transparent!important;border:1px solid color-mix(in srgb,var(--hero-ink) 40%,transparent);color:var(--hero-ink)!important;border-radius:6px}
+.hero .rwkey{color:var(--hero-sub)}
+/* two inks for actions */
+.btn.primary,.pay,.fab,.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-theme="dark"] .btn.primary,:root[data-theme="dark"] .pay,:root[data-theme="dark"] .fab{background:var(--accent);color:var(--accent-ink)}
+.fab{border-radius:14px;box-shadow:none}
+nav{background:var(--bg1)} nav button.tab{color:var(--sub)} nav button.tab.on{color:var(--accent)}
+.bill{border-top:3px solid var(--ink)} .bill.over{border-top-color:var(--bad)} .bill.paid{border-top-color:var(--good)}
+.dots i.on{background:var(--accent)}
+.toast{border-radius:8px}
+
+/* ---- two-tone shadow (the only difference from Ledger) ---- */
+:root{--ln:#1F3A2E; --edge:1.5px solid var(--ln); --sh:3px 3px 0 #1F3A2E,6px 6px 0 #B04A26; --sh-sm:2px 2px 0 #1F3A2E,4px 4px 0 #B04A26}
+:root[data-theme="dark"]{--ln:#8FA897; --sh:3px 3px 0 #B04A26,6px 6px 0 #D8B46A; --sh-sm:2px 2px 0 #B04A26,4px 4px 0 #D8B46A}
+.card,.bill,.iconbtn,.month,.search,.look,.key,.cat,.btn{border:var(--edge);box-shadow:var(--sh-sm)}
+.card{box-shadow:var(--sh);margin-right:6px}
+.bill{border-top:3px solid var(--ln)}
+.hero{box-shadow:4px 4px 0 #B04A26,8px 8px 0 var(--ln);margin-right:8px}
+:root[data-theme="dark"] .hero{box-shadow:4px 4px 0 #B04A26,8px 8px 0 #000}
+.fab{border:1.5px solid var(--ln);box-shadow:3px 3px 0 var(--ln),6px 6px 0 #D8B46A}
+.pay,.btn.primary{box-shadow:2px 2px 0 var(--ln)}
+.card .row.tap:active,.bill:active,.btn:active,.pay:active,.key:active,.key.press,.cat:active,.iconbtn:active,.look:active,.fab:active{transform:translate(3px,3px);box-shadow:0 0 0 transparent}
+.btn,.pay,.key,.cat,.iconbtn,.look,.fab,.bill{transition:transform .07s ease,box-shadow .07s ease}
+@media (prefers-reduced-motion:reduce){.btn,.pay,.key,.cat,.iconbtn,.look,.fab,.bill{transition:none}}
+[data-calm] .card,[data-calm] .bill,[data-calm] .hero{box-shadow:none}
