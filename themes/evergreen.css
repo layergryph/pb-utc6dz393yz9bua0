@@ -1,0 +1,43 @@
+/* Theme "Evergreen": taken from the Pocket Budget spreadsheet's own gallery (deep forest charcoal, rust and plum
+ * banners, sage, cream, gold), pushed further than a sheet can go: a rust-to-plum hero card, serif headlines and
+ * hero numbers, cream paper in light mode. Buyers of the sheet will recognise it. */
+:root{
+  --bg1:#F5F1E6; --bg2:#ECE5D4; --dot:#E2DAC6; --card:#FFFCF5; --line:#E6DECB; --ink:#1C2924; --sub:#56635C; --mute:#8B948C;
+  --accent:#A84B2C; --accent-ink:#FFF8EE; --sav:#2F7F78; --heat:#B4532F; --gold:#B8862F; --soft:#EFE8D8;
+  --good:#2F7A55; --good-bg:#E2EFE4; --warn:#A8701C; --warn-bg:#F6ECD6; --bad:#B23A2A; --bad-bg:#F6E1DC;
+  --glow1:#E9C9A6; --glow2:#C9DCCB; --glow3:#E4CFD9;
+  --shadow:0 1px 2px rgba(28,41,36,.06),0 8px 24px rgba(28,41,36,.08); --shadow-lg:0 18px 50px rgba(28,41,36,.2);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --hero1:#8E3D26; --hero2:#6B2E4E; --hero-ink:#FFF6EA;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px); color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg1:#151E1B; --bg2:#1B2622; --dot:#22302B; --card:#1F2B27; --line:#2E3D37; --ink:#F3EDE0; --sub:#B3BDB5; --mute:#7F8C85;
+  --accent:#E3A877; --accent-ink:#1C2924; --sav:#78C4B6; --heat:#D9805F; --gold:#D9B566; --soft:#26342F;
+  --good:#7CCB9C; --good-bg:#1E3A2E; --warn:#E5B866; --warn-bg:#3A301C; --bad:#F08A72; --bad-bg:#3E2420;
+  --glow1:#7A3A26; --glow2:#24524A; --glow3:#4E2540;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 26px rgba(0,0,0,.28); --shadow-lg:0 18px 50px rgba(0,0,0,.5);
+  --hero1:#9A4428; --hero2:#5E2747; --hero-ink:#FFF3E4; color-scheme:dark;
+}
+/* serif display type, like the sheet's gallery headlines */
+h1,.sheet h3,.onb h1{font-family:var(--serif);font-weight:700;letter-spacing:-.01em}
+h1{font-size:28px}
+.brand b{color:var(--gold)}
+/* the hero becomes the gallery's banner: rust into plum, cream type */
+.hero{background:linear-gradient(135deg,var(--hero1) 0%,var(--hero2) 100%);color:var(--hero-ink);box-shadow:0 14px 34px rgba(107,46,78,.32)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(220px 140px at 85% 10%,rgba(255,220,180,.22),transparent 70%),radial-gradient(180px 120px at 0% 100%,rgba(120,196,182,.18),transparent 70%);pointer-events:none}
+.hero .k,.hero .line,.hero .trio .k{color:rgba(255,246,234,.78)} .hero .line b,.hero .trio .v{color:var(--hero-ink)}
+.hero .big{font-family:var(--serif);font-weight:700;letter-spacing:-.02em;color:var(--hero-ink)} .hero .big.neg{color:#FFC9BC}
+.hero .trio{border-top-color:rgba(255,246,234,.22)}
+.hero .ring .track{stroke:rgba(255,246,234,.2)} .hero .ring .val{stroke:#F3D9A4} .hero .ring text{fill:var(--hero-ink)}
+.hero .status{background:rgba(255,246,234,.16)!important;color:var(--hero-ink)!important}
+/* sage + rust accents */
+.btn.primary,.pay,.fab,.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-theme="dark"] .btn.primary,:root[data-theme="dark"] .pay,:root[data-theme="dark"] .fab{background:var(--accent);color:var(--accent-ink)}
+.fab{box-shadow:0 10px 24px rgba(168,75,44,.35)}
+nav button.tab.on{color:var(--accent)}
+.card,.bill{border:1px solid var(--line);box-shadow:0 1px 2px rgba(28,41,36,.04)}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .bill{box-shadow:none}
+.bill{border-top:3px solid var(--sav)} .bill.over{border-top-color:var(--bad)} .bill.paid{border-top-color:var(--good)}
+.bgfx{opacity:.4}
+.dots i.on{background:var(--accent)}

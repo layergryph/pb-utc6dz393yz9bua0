@@ -1,14 +1,14 @@
 /* Pocket Budget app (v1 SaaS build). All budget maths comes from engine.js, the spreadsheet's own logic. */
 (function () {
   'use strict';
-  const E = window.PBEngine, S = window.PBStore;
+  const E = window.PBEngine, S = window.PBStore, LG = window.LG;
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const pad = n => String(n).padStart(2, '0');
   const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = LG.esc;
   const money = (n, cents) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
-  const uid = () => Math.random().toString(36).slice(2, 10);
+  const uid = LG.uid;
   const monthLabel = m => { const p = E.parse(m); return `${MON[p.m - 1]} ${p.y}`; };
   const shortDate = d => { const p = E.parse(d); return p ? `${MON[p.m - 1].slice(0, 3)} ${p.d}` : 'No date'; };
   const addMonths = (m, k) => { const p = E.parse(m); const t = p.y * 12 + p.m - 1 + k; return E.iso(Math.floor(t / 12), t % 12 + 1, 1); };
@@ -23,15 +23,18 @@
   const catOf = name => name === 'Bills' ? { name: 'Bills', emoji: '🧾', color: '#6C7A96' } : (state.categories.find(c => c.name === name) || { name, emoji: '⚠️', color: '#C2412D' });
   const icon = (c, size) => `<span class="ico" style="background:${c.color}22;${size ? `width:${size}px;height:${size}px` : ''}">${esc(c.emoji || '•')}</span>`;
 
+  // the looks this app ships (themes/<key>.css); app.json "themes" decides which are included and the default
+  const LOOKS = {
+    studio: { name: 'Studio', sub: 'Cream & terracotta', dots: ['#FBFAF7', '#B5654A', '#141B2D'] },
+    evergreen: { name: 'Evergreen', sub: 'Forest, rust & plum', dots: ['#1B2622', '#B4532F', '#7A3558'] },
+    aurora: { name: 'Aurora', sub: 'Violet glow', dots: ['#6A4DF4', '#18A999', '#FF7A59'] },
+  };
   let calDay = null, chartMonth = null, state = null, meta = {}, tab = 'home', month = E.monthStart(todayISO()), query = '', filter = 'all', planSeg = 'budgets';
 
   // ---------- theme ----------
-  function applyTheme() {
-    const pref = (state && state.settings.theme) || 'auto';
-    const dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  }
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  // mode = light/dark/auto; skin = the look (themes/<skin>.css). Both live in settings; ?theme=<skin> previews a look.
+  function applyTheme() { LG.applyTheme((state && state.settings.theme) || 'auto', state && state.settings.skin); }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state) render(); });
 
   // ---------- data ----------
   function upgrade(s) {     // older saves: add emoji / colours / goals / settings
@@ -44,13 +47,7 @@
     const before = state; state = next; await S.save(state); render();
     if (msg) toast(msg, async () => { state = before; await S.save(state); render(); toast('Undone'); });
   }
-  let toastTimer;
-  function toast(text, undo) {
-    document.querySelectorAll('.toast').forEach(t => t.remove());
-    const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<span>${esc(text)}</span>${undo ? '<button>Undo</button>' : ''}`;
-    if (undo) t.querySelector('button').onclick = () => { t.remove(); undo(); };
-    document.body.appendChild(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 4500);
-  }
+  const toast = LG.toast;
 
   // ---------- render ----------
   function render() {
@@ -260,26 +257,8 @@
   }
 
   // ---------- sheets ----------
-  // Sheets are sized to the VISIBLE screen (visualViewport), not the page: iPhone browsers draw their toolbars over
-  // the page, so a page-height sheet pushes its top off-screen. Layout: fixed head · scrolling middle · fixed footer.
-  function fitViewport() {
-    const vv = window.visualViewport, r = document.documentElement.style;
-    r.setProperty('--vvh', (vv ? vv.height : innerHeight) + 'px'); r.setProperty('--vvt', (vv ? vv.offsetTop : 0) + 'px');
-  }
-  if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
-  addEventListener('resize', fitViewport); fitViewport();
-  function openSheet(html, onMount) {
-    fitViewport();
-    layer.innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sheettop"><div class="grab"></div><button class="xbtn" aria-label="Close">✕</button></div><div class="sbody">${html}</div></div></div>`;
-    const scrim = layer.firstChild, sheet = scrim.firstChild, body = sheet.querySelector('.sbody');
-    sheet.querySelector('.xbtn').onclick = closeSheet;
-    const head = body.querySelector(':scope > .sheethead'), foot = body.querySelector(':scope > .sticky');
-    if (head) sheet.insertBefore(head, body);
-    if (foot) sheet.appendChild(foot);
-    scrim.addEventListener('click', e => { if (e.target === scrim) closeSheet(); });
-    onMount && onMount(sheet);
-  }
-  const closeSheet = () => { layer.innerHTML = ''; document.onkeydown = null; };
+  // sheets, toasts, themes, build check: the shared shell (lib/lg-shell.js)
+  const openSheet = LG.openSheet, closeSheet = LG.closeSheet;
 
   // quick add / edit: keypad first, then a category tile
   function entrySheet(e, kind0) {
@@ -321,8 +300,7 @@
         draw(sh); const a = sh.querySelector('#amt'); a.classList.remove('bump'); void a.offsetWidth; a.classList.add('bump'); };
       // visible + felt press: flash the key on touch (iPhone shows no press state by default), buzz on Android
       sh.querySelectorAll('[data-key]').forEach(b => {
-        b.addEventListener('pointerdown', () => { b.classList.add('press'); try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {} });
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => setTimeout(() => b.classList.remove('press'), 90)));
+        LG.pressable(b);
         b.onclick = () => press(b.dataset.key);
       });
       document.onkeydown = ev => { if (ev.target.tagName === 'INPUT') return; if (/^[0-9.]$/.test(ev.key)) press(ev.key); else if (ev.key === 'Backspace') press('⌫'); else if (ev.key === 'Enter') sh.querySelector('#save').click(); else if (ev.key === 'Escape') closeSheet(); };
@@ -531,6 +509,8 @@
       <button class="btn" data-s="csv">Export activity (CSV for Excel or Sheets)</button>
       <input type="file" id="restoreFile" accept=".json,application/json" class="hide">
       <h2>Appearance</h2><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-th="${k}">${l}</button>`).join('')}</div>
+      ${LG.themes().length > 1 ? `<h2>Look</h2><div class="looks">${LG.themes().map(k => { const t = LOOKS[k] || { name: k, sub: '', dots: [] };
+        return `<button class="look ${(document.documentElement.dataset.skin === k) ? 'on' : ''}" data-look="${k}"><span class="lookdots">${t.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></button>`; }).join('')}</div>` : ''}
       <h2>Install</h2>
       <p class="note">${standalone ? '✓ Installed on your Home Screen.' : ios ? 'In Safari, tap <b>Share</b> then <b>Add to Home Screen</b>. Please do: iPhone keeps an app\'s data safe only when it\'s on the Home Screen.' : 'Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.'}</p>
       <h2>Start over</h2>
@@ -540,6 +520,8 @@
       <p class="note" style="text-align:center">Works offline · one-time purchase · no account<br>A budgeting tool, not financial advice.</p>
       <div class="sticky"><button class="btn primary" data-s="done">Done</button></div>`, sh => {
       sh.onclick = async ev => {
+        const lk = ev.target.closest('[data-look]');
+        if (lk) { state.settings.skin = lk.dataset.look; await S.save(state); applyTheme(); sh.querySelectorAll('[data-look]').forEach(x => x.classList.toggle('on', x === lk)); return render(); }
         const b = ev.target.closest('[data-s],[data-th]'); if (!b) return;
         if (b.dataset.s === 'done') return closeSheet();
         if (b.dataset.th) { state.settings.theme = b.dataset.th; await S.save(state); applyTheme(); sh.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x === b)); return render(); }
@@ -685,15 +667,8 @@
   // ---------- build check ----------
   // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
   // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
-  const APP_BUILD = '12';
-  (function () {
-    const m = document.querySelector('meta[name="pb-build"]'), page = m && m.content;
-    let tried = null; try { tried = sessionStorage.getItem('pb-build-reload'); } catch (e) {}
-    if (page !== APP_BUILD && tried !== APP_BUILD && navigator.onLine) {
-      try { sessionStorage.setItem('pb-build-reload', APP_BUILD); } catch (e) {}
-      const u = new URL(location.href); u.searchParams.set('v', APP_BUILD + '-' + Date.now()); location.replace(u.toString());
-    }
-  })();
+  const APP_BUILD = '13';   // stamped by _shell/tools/build.js
+  if (!LG.buildCheck(APP_BUILD)) return;
 
   // ---------- start ----------
   (async () => {
@@ -702,7 +677,7 @@
     applyTheme();
     if (!state) { state = starterState(); state.settings.onboarded = false; }
     if (location.hash === '#demo') { state = demoState(); await S.save(state); }
-    const qp = new URLSearchParams(location.search); if (qp.get('tab')) tab = qp.get('tab'); if (qp.get('seg')) planSeg = qp.get('seg');   // direct links (screenshots, help)
+    const qp = LG.params; if (qp.get('tab')) tab = qp.get('tab'); if (qp.get('seg')) planSeg = qp.get('seg');   // direct links (screenshots, help)
     if (qp.get('sheet') === 'add') setTimeout(() => entrySheet(null), 50);
     if (qp.get('sheet') === 'save') setTimeout(() => entrySheet(null, 'save'), 50);
     if (qp.get('sheet') === 'settings') setTimeout(() => settingsSheet(), 50);
@@ -710,6 +685,6 @@
     render();
     if (!state.settings.onboarded) onboarding();
     S.persist();
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    LG.registerSW();
   })();
 })();
