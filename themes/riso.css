@@ -50,18 +50,17 @@ nav{background:var(--bg1);border-top:1.5px solid var(--line)} nav button.tab.on{
 .dots i.on{background:var(--pink)}
 .toast button{color:var(--pink)}
 /* ---- Notes taken from the Bold gallery style (owner 2026-11-29), in Riso's own two inks ----
- * outlined shapes, a TWO-TONE stepped shadow (blue ink, then pink ink, like two print passes slightly off
- * register), heavy uppercase headlines, pill labels, tilted stickers, and taps that press flat into the shadow. */
-:root{--ln:#1B2A78; --edge:2px solid var(--ln); --sh:3px 3px 0 var(--blue),6px 6px 0 var(--pink); --sh-sm:2px 2px 0 var(--blue),4px 4px 0 var(--pink)}
-:root[data-theme="dark"]{--ln:#8EA0FF; --sh:3px 3px 0 #4A63E8,6px 6px 0 var(--pink); --sh-sm:2px 2px 0 #4A63E8,4px 4px 0 var(--pink)}
+ * outlined shapes, ONE pink offset shadow under the blue-ink outline (2 layers; owner 2026-11-29 "just do 2"), heavy uppercase headlines, pill labels, tilted stickers, and taps that press flat into the shadow. */
+:root{--ln:#1B2A78; --edge:2px solid var(--ln); --sh:5px 5px 0 var(--pink); --sh-sm:3px 3px 0 var(--pink)}
+:root[data-theme="dark"]{--ln:#8EA0FF; --sh:5px 5px 0 var(--pink); --sh-sm:3px 3px 0 var(--pink)}
 h1,.onb h1{text-transform:uppercase;font-size:27px;letter-spacing:-.02em}
 .sheet h3{font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
 .card,.bill,.iconbtn,.month,.search,.look,.chip,.key,.cat,.btn{border:var(--edge);box-shadow:var(--sh-sm)}
 .card{box-shadow:var(--sh);margin-right:6px} .strip{padding-bottom:12px}
 .row{border-bottom:1.5px dashed color-mix(in srgb,var(--ln) 30%,transparent)}
 .prog{height:8px;border:1.5px solid var(--ln);background:var(--card)} .prog i{border-radius:0}
-.hero{border:var(--edge);box-shadow:4px 4px 0 var(--pink),8px 8px 0 var(--ln);margin-right:8px}
-:root[data-theme="dark"] .hero{box-shadow:4px 4px 0 var(--pink),8px 8px 0 #000}
+.hero{border:var(--edge);box-shadow:6px 6px 0 var(--pink);margin-right:8px}
+:root[data-theme="dark"] .hero{box-shadow:6px 6px 0 var(--pink)}
 .hero .k{display:table;background:var(--pink);color:#1B1236;border-radius:999px;padding:5px 11px;font-weight:800;letter-spacing:.1em}
 .hero .trio .k{display:block;background:none;color:rgba(251,248,242,.88);padding:0}
 .hero .big{margin-top:10px}
@@ -70,7 +69,7 @@ h1,.onb h1{text-transform:uppercase;font-size:27px;letter-spacing:-.02em}
 .rwkey i{border:1.5px solid rgba(251,248,242,.9)} .hero .rwkey .kg{background:transparent}
 .btn.primary,.pay,.chip.on{border:2px solid var(--ln)}
 .pay{box-shadow:2px 2px 0 var(--ln)}
-.fab,:root[data-theme="dark"] .fab{border:2px solid var(--ln);border-radius:18px;box-shadow:3px 3px 0 var(--ln),6px 6px 0 var(--blue)}
+.fab,:root[data-theme="dark"] .fab{border:2px solid var(--ln);border-radius:18px;box-shadow:4px 4px 0 var(--pink)}
 .seg{background:transparent;border:var(--edge);border-radius:12px} .seg button.on{background:var(--blue);color:#FBF8F2;box-shadow:none}
 .cat.on,.look.on{border-color:var(--ln);background:color-mix(in srgb,var(--pink) 22%,var(--card))}
 .xbtn{border:2px solid var(--ln);background:var(--card);color:var(--ln)}

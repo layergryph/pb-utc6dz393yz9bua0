@@ -885,7 +885,7 @@
   // ---------- build check ----------
   // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
   // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
-  const APP_BUILD = '22';   // stamped by _shell/tools/build.js
+  const APP_BUILD = '23';   // stamped by _shell/tools/build.js
   if (!LG.buildCheck(APP_BUILD)) return;
 
   // ---------- start ----------
