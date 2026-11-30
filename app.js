@@ -779,7 +779,7 @@
   // ---------- data actions ----------
   // RELEASE SWITCH (owner, 2026-11-29): the full sample household (purchases, bills, goals, history) is for OUR testing only.
   // Before selling, set SAMPLE_FULL = false: the sample then loads only preset budget limits for each category.
-  const SAMPLE_FULL = true;
+  const SAMPLE_FULL = false;   // release build
   function demoState() {
     if (!SAMPLE_FULL) {
       const s = starterState(), budgets = Object.fromEntries(window.PB_DEMO.categories.map(c => [c.name, c.budget]));

@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const S = root.LGStore.create({
-    db: 'layergryph-pocket-budget',
+    db: 'layergryph-pocket-budget-staging',
     app: 'LayerGryph Budget Planner',
     aliases: ['LayerGryph Pocket Budget'],
     blank: () => ({ version: 1, categories: [], bills: [], log: [], settings: { currency: 'USD' } }),
