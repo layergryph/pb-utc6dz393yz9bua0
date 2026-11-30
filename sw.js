@@ -3,7 +3,7 @@
 // index.html can't pair with a newer script). Offline: serve the saved copy.
 // Every LayerGryph app shares one origin (layergryph.github.io), so caches are named per app AND per site folder, and an
 // update only deletes this app's own older caches (never another app's: that would break the other app offline).
-const NAME = 'budget-planner-v24', PREFIX = 'lg|' + self.registration.scope + '|', CACHE = PREFIX + NAME;
+const NAME = 'budget-planner-v25', PREFIX = 'lg|' + self.registration.scope + '|', CACHE = PREFIX + NAME;
 const LEGACY = NAME.replace(/-v[^-]+$/, '-v');   // caches from before 2026-11-29 were just "<id>-v<build>"
 const FILES = ["./","index.html","app.css","engine.js","goals.js","calm.js","store.js","demo-data.js","app.js","manifest.webmanifest","logo-160.png","logo-400.png","icon-180.png","icon-192.png","icon-512.png","lib/lg-base.css","lib/lg-shell.js","lib/lg-store.js","themes/oxblood.css","themes/blush.css","themes/riso.css","themes/ledger.css"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())); });

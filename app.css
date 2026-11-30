@@ -126,3 +126,6 @@
 :root[data-calm] *,:root[data-calm] *::before,:root[data-calm] *::after{animation:none!important;transition:none!important}
 :root[data-calm] .status{transform:none!important}
 :root[data-calm] .hero .big{text-shadow:none!important}
+
+/* narrow phones (iPhone mini/SE, 375 px): the page title and the month picker must not touch (found on the release check 2026-11-29) */
+@media (max-width:389px){h1{font-size:24px!important}.month span{min-width:92px;font-size:13px}.month button{width:28px;height:28px}}
