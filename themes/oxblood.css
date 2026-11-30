@@ -1,6 +1,6 @@
 /* Theme "Oxblood" (build 21, trial): a friend's suggestion, "cream paper, black print/shadow, and ox blood red accent".
  * Cream paper, near-black ink, oxblood accent, slate blue for savings, serif figures, and the two-tone stepped shadow
- * in black then oxblood (dark mode: oxblood then cream, like a reversed print). Base rules come from ledger-shadow.css. */
+ * as ONE oxblood offset under black-ink outlines (2 layers, owner 2026-11-29). Base rules come from ledger-shadow.css. */
 :root{
   --bg1:#F6EEDC; --bg2:#EFE4CC; --dot:#E6D9BD; --card:#FCF7EC; --line:#D8CBB0; --ink:#1B1714; --sub:#4E4640; --mute:#655C55;
   --accent:#7A1E1E; --accent-ink:#FCF7EC; --sav:#2F4A5E; --heat:#4A2A22; --heat-ink:#FFFFFF; --gold:#7E5F14; --soft:#EFE4CC;
@@ -47,17 +47,17 @@ nav{background:var(--bg1)} nav button.tab{color:var(--sub)} nav button.tab.on{co
 .dots i.on{background:var(--accent)}
 .toast{border-radius:8px}
 
-/* ---- two-tone shadow: black print, then oxblood ---- */
-:root{--ln:#1B1714; --edge:1.5px solid var(--ln); --sh:3px 3px 0 #1B1714,6px 6px 0 #7A1E1E; --sh-sm:2px 2px 0 #1B1714,4px 4px 0 #7A1E1E}
-:root[data-theme="dark"]{--ln:#BDB2A2; --sh:3px 3px 0 #8E2B2B,6px 6px 0 #F2E8D5; --sh-sm:2px 2px 0 #8E2B2B,4px 4px 0 #F2E8D5}
+/* ---- shadow: black ink outline + ONE oxblood offset (owner 2026-11-29: "it's showing 3 layers, just do 2") ---- */
+:root{--ln:#1B1714; --edge:1.5px solid var(--ln); --sh:5px 5px 0 #7A1E1E; --sh-sm:3px 3px 0 #7A1E1E}
+:root[data-theme="dark"]{--ln:#BDB2A2; --sh:5px 5px 0 #A33A35; --sh-sm:3px 3px 0 #A33A35}
 .card,.bill,.iconbtn,.month,.search,.look,.key,.cat,.btn{border:var(--edge);box-shadow:var(--sh-sm)}
 .card{box-shadow:var(--sh);margin-right:6px}
 .bill{border-top:3px solid var(--ln)}
-.hero{box-shadow:4px 4px 0 #7A1E1E,8px 8px 0 #1B1714;margin-right:8px;border-top-color:#7A1E1E}
-:root[data-theme="dark"] .hero{box-shadow:4px 4px 0 #8E2B2B,8px 8px 0 #000}
-.fab{border:1.5px solid var(--ln);box-shadow:3px 3px 0 #1B1714,6px 6px 0 #7A1E1E}
-:root[data-theme="dark"] .fab{box-shadow:3px 3px 0 #8E2B2B,6px 6px 0 #F2E8D5}
-.pay,.btn.primary{box-shadow:2px 2px 0 var(--ln)}
+.hero{box-shadow:6px 6px 0 #7A1E1E;margin-right:8px;border-top-color:#7A1E1E}
+:root[data-theme="dark"] .hero{box-shadow:6px 6px 0 #A33A35}
+.fab{border:1.5px solid var(--ln);box-shadow:4px 4px 0 #1B1714}
+:root[data-theme="dark"] .fab{box-shadow:4px 4px 0 #F2E8D5}
+.pay,.btn.primary{box-shadow:none}
 .card .row.tap:active,.bill:active,.btn:active,.pay:active,.key:active,.key.press,.cat:active,.iconbtn:active,.look:active,.fab:active{transform:translate(3px,3px);box-shadow:0 0 0 transparent}
 .btn,.pay,.key,.cat,.iconbtn,.look,.fab,.bill{transition:transform .07s ease,box-shadow .07s ease}
 @media (prefers-reduced-motion:reduce){.btn,.pay,.key,.cat,.iconbtn,.look,.fab,.bill{transition:none}}

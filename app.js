@@ -29,6 +29,7 @@
     bold: { name: 'Bold', sub: 'Outlines & two-tone shadows', dots: ['#86D9B2', '#111111', '#FF8A3D'] },
     ledger: { name: 'Ledger', sub: 'Printed account book', dots: ['#F3EEE1', '#1F3A2E', '#B04A26'] },
     oxblood: { name: 'Oxblood', sub: 'Cream paper, black print', dots: ['#F6EEDC', '#1B1714', '#7A1E1E'] },
+    blush: { name: 'Blush', sub: 'Blush paper, plum & berry', dots: ['#FBEDE8', '#3A2230', '#A53860'] },
     'ledger-shadow': { name: 'Ledger + Shadow', sub: 'Account book, two-tone shadows', dots: ['#F3EEE1', '#1F3A2E', '#B04A26'] },
     riso: { name: 'Riso', sub: 'Two-ink print, bold outlines', dots: ['#F5F0E6', '#2E4BD1', '#FF5C9A'] },
   };
@@ -884,7 +885,7 @@
   // ---------- build check ----------
   // The page (index.html: styles) and this file (logic) must be the same build. A browser can serve a cached older page
   // with a newer script (seen 2026-11-29 on iPhone): then reload once, bypassing the cache, so they match again.
-  const APP_BUILD = '21';   // stamped by _shell/tools/build.js
+  const APP_BUILD = '22';   // stamped by _shell/tools/build.js
   if (!LG.buildCheck(APP_BUILD)) return;
 
   // ---------- start ----------

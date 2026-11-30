@@ -1,0 +1,65 @@
+/* Theme "Blush" (build 22, trial): the feminine option next to Oxblood (owner 2026-11-29: "pursue a feminine color palette.
+ * Both can be an option inside the app"). Palette researched on coolors.co's most-saved "feminine" palettes (Muted Earthy
+ * Tones, Bold Berry, Vintage Romance, Rose Petal): blush paper, deep plum ink, berry accent, mauve-slate savings, a dusty-rose
+ * offset shadow under plum outlines (2 layers), softer corners, serif figures. Our own contrast-tuned values. */
+:root{
+  --bg1:#FBEDE8; --bg2:#F6E2DC; --dot:#F0D6CF; --card:#FFF9F6; --line:#EBCFCB; --ink:#3A2230; --sub:#5E4752; --mute:#6E5A63;
+  --accent:#A53860; --accent-ink:#FFFFFF; --sav:#5E5A78; --heat:#5A2A40; --heat-ink:#FFFFFF; --gold:#85600F; --soft:#F6E2DC;
+  --good:#2E6B4A; --good-bg:#E2EEE3; --warn:#8A5A0A; --warn-bg:#F6E8CF; --bad:#B8321B; --bad-bg:#F9DED6;
+  --glow1:transparent; --glow2:transparent; --glow3:transparent;
+  --shadow:none; --shadow-lg:0 14px 40px rgba(58,34,48,.22);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --hero-bg:#3A2230; --hero-ink:#FBEDE8; --hero-sub:#E3CCD4; --hero-rule:#E5989B;
+  --rw-gone:rgba(251,237,232,.34); --rw-over:#FF9DB5; --rw-ahead:#FBEDE8; --rw-now:#FBEDE8;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg1:#1A1216; --bg2:#20161B; --dot:#281C22; --card:#241A1F; --line:#3E2E36; --ink:#F6E6EA; --sub:#CDB6BF; --mute:#A8939C;
+  --accent:#F08FB0; --accent-ink:#1A1216; --sav:#B7B0D2; --heat:#E8A2B4; --heat-ink:#1A1216; --gold:#D9B46A; --soft:#2C2027;
+  --good:#8CC7A0; --good-bg:#1D3326; --warn:#E3B868; --warn-bg:#352C19; --bad:#F59A7E; --bad-bg:#3A221C;
+  --shadow:none; --shadow-lg:0 14px 40px rgba(0,0,0,.6);
+  --hero-bg:#F6E1E5; --hero-ink:#3A2230; --hero-sub:#5E4752; --hero-rule:#A53860;
+  --rw-gone:rgba(58,34,48,.28); --rw-over:#A53860; --rw-ahead:#3A2230; --rw-now:#A53860;
+  color-scheme:dark;
+}
+.bgfx{display:none}
+/* serif figures and display type */
+h1,.sheet h3,.onb h1,.num,.amount,.bill .a,.figs b,.amt{font-family:var(--serif);font-variant-numeric:tabular-nums lining-nums}
+h1{font-size:29px;font-weight:700;letter-spacing:-.01em}
+h2{border-bottom:1px solid var(--line);padding-bottom:6px;letter-spacing:.14em}
+/* flat paper cards with hairline rules */
+.card,.bill,.iconbtn,.month,.search,.key,.cat,.look,.btn{box-shadow:none;border:1px solid var(--line)}
+.card{border-radius:10px} .bill{border-radius:10px} .btn{border-radius:10px} .key{border-radius:10px} .cat{border-radius:10px}
+.row{border-bottom-color:var(--line)}
+.prog{height:4px;border-radius:0} .prog i{border-radius:0}
+/* the hero: a flat forest (dark: cream) block with a rust rule, like a ledger's cover */
+.hero{background:var(--hero-bg);color:var(--hero-ink);border-radius:12px;box-shadow:none;border-top:5px solid var(--hero-rule)}
+.hero .k,.hero .line,.hero .trio .k{color:var(--hero-sub)} .hero .line b,.hero .trio .v{color:var(--hero-ink)}
+.hero .big{font-family:var(--serif);font-weight:700;color:var(--hero-ink);font-size:50px} .hero .big.neg{color:var(--rw-over)}
+.hero .trio{border-top:1px solid color-mix(in srgb,var(--hero-ink) 25%,transparent)}
+.hero .status{background:transparent!important;border:1px solid color-mix(in srgb,var(--hero-ink) 40%,transparent);color:var(--hero-ink)!important;border-radius:6px}
+.hero .rwkey{color:var(--hero-sub)}
+/* two inks for actions */
+.btn.primary,.pay,.fab,.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-theme="dark"] .btn.primary,:root[data-theme="dark"] .pay,:root[data-theme="dark"] .fab{background:var(--accent);color:var(--accent-ink)}
+.fab{border-radius:14px;box-shadow:none}
+nav{background:var(--bg1)} nav button.tab{color:var(--sub)} nav button.tab.on{color:var(--accent)}
+.bill{border-top:3px solid var(--ink)} .bill.over{border-top-color:var(--bad)} .bill.paid{border-top-color:var(--good)}
+.dots i.on{background:var(--accent)}
+.toast{border-radius:8px}
+
+/* ---- shadow: plum ink outline + ONE dusty-rose offset (2 layers) ---- */
+:root{--ln:#3A2230; --edge:1.5px solid var(--ln); --sh:5px 5px 0 #E5989B; --sh-sm:3px 3px 0 #E5989B}
+:root[data-theme="dark"]{--ln:#CDB6BF; --sh:5px 5px 0 #A53860; --sh-sm:3px 3px 0 #A53860}
+.card,.bill,.iconbtn,.month,.search,.look,.key,.cat,.btn{border:var(--edge);box-shadow:var(--sh-sm)}
+.card{box-shadow:var(--sh);margin-right:6px;border-radius:16px} .bill,.btn,.key,.cat{border-radius:14px}
+.bill{border-top:3px solid var(--ln)}
+.hero{box-shadow:6px 6px 0 #E5989B;margin-right:8px;border-radius:18px}
+:root[data-theme="dark"] .hero{box-shadow:6px 6px 0 #A53860}
+.fab{border:1.5px solid var(--ln);border-radius:50%;box-shadow:4px 4px 0 #E5989B}
+:root[data-theme="dark"] .fab{box-shadow:4px 4px 0 #A53860}
+.pay,.btn.primary{box-shadow:none;border-radius:999px}
+.card .row.tap:active,.bill:active,.btn:active,.pay:active,.key:active,.key.press,.cat:active,.iconbtn:active,.look:active,.fab:active{transform:translate(3px,3px);box-shadow:0 0 0 transparent}
+.btn,.pay,.key,.cat,.iconbtn,.look,.fab,.bill{transition:transform .07s ease,box-shadow .07s ease}
+@media (prefers-reduced-motion:reduce){.btn,.pay,.key,.cat,.iconbtn,.look,.fab,.bill{transition:none}}
+[data-calm] .card,[data-calm] .bill,[data-calm] .hero{box-shadow:none}
